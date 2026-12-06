@@ -3,6 +3,7 @@ import { newId } from "@/lib/crypto";
 import { ensureWorker } from "@/lib/queue";
 import { addLog, readStore, updateStore } from "@/lib/store";
 import type { CtaType, Job } from "@/lib/types";
+import { clampGapSeconds, formatGap } from "@/lib/gap";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,8 @@ export async function POST(req: NextRequest) {
   ensureWorker();
   const body = (await req.json().catch(() => ({}))) as {
     posts?: IncomingPost[];
-    gapMinutes?: number;
+    gapSeconds?: number;
+    gapMinutes?: number; // legacy clients
     cta?: CtaType;
     scheduledFor?: string | null;
   };
@@ -47,7 +49,12 @@ export async function POST(req: NextRequest) {
   if (!posts.length) {
     return NextResponse.json({ error: "No posts in this batch" }, { status: 400 });
   }
-  const gapMinutes = Math.max(0, Math.min(24 * 60, Number(body.gapMinutes ?? 5)));
+  const gapSeconds =
+    body.gapSeconds !== undefined
+      ? clampGapSeconds(body.gapSeconds)
+      : body.gapMinutes !== undefined
+        ? clampGapSeconds(Number(body.gapMinutes) * 60)
+        : 20;
   const cta: CtaType = CTA_TYPES.includes(body.cta ?? "none")
     ? (body.cta as CtaType)
     : "none";
@@ -111,7 +118,7 @@ export async function POST(req: NextRequest) {
     const runAfter = post.runAfter
       ? new Date(post.runAfter).toISOString()
       : new Date(
-          startAt + idx * gapMinutes * 60_000 + (pageOrder.get(post.pageId) ?? 0) * 20_000
+          startAt + idx * gapSeconds * 1_000 + (pageOrder.get(post.pageId) ?? 0) * 20_000
         ).toISOString();
     return {
       id: newId("job"),
@@ -143,7 +150,7 @@ export async function POST(req: NextRequest) {
       id: batchId,
       createdAt: nowIso,
       status: "queued",
-      gapMinutes,
+      gapSeconds,
       cta,
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
@@ -156,7 +163,7 @@ export async function POST(req: NextRequest) {
       `Batch created: ${jobs.length} post(s) across ${pageOrder.size} Page(s)` +
         (fromImport
           ? ", schedule per import sheet row."
-          : `, gap ${gapMinutes} min/Page` +
+          : `, gap ${formatGap(gapSeconds)}/Page` +
             (body.scheduledFor ? `, starting ${body.scheduledFor}` : ", starting now") +
             "."),
       { batchId }

@@ -5,13 +5,14 @@ import { Suspense, useEffect, useState } from "react";
 import {
   Badge, Card, Shimmer, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
 } from "@/components/ui";
+import GapSelector from "@/components/GapSelector";
 
 interface SettingsData {
   appId: string;
   hasSecret: boolean;
   secretFromEnv: boolean;
   graphVersion: string;
-  defaultGapMinutes: number;
+  defaultGapSeconds: number;
   timezone: string;
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
@@ -25,7 +26,7 @@ function SettingsInner() {
   const [appId, setAppId] = useState("");
   const [appSecret, setAppSecret] = useState("");
   const [graphVersion, setGraphVersion] = useState("v21.0");
-  const [gap, setGap] = useState(5);
+  const [gap, setGap] = useState(20);
   const [timezone, setTimezone] = useState("Asia/Karachi");
   const [locations, setLocations] = useState<SettingsData["locations"]>([]);
   const [templates, setTemplates] = useState<SettingsData["templates"]>([]);
@@ -38,7 +39,7 @@ function SettingsInner() {
         setData(s);
         setAppId(s.appId);
         setGraphVersion(s.graphVersion);
-        setGap(s.defaultGapMinutes);
+        setGap(s.defaultGapSeconds);
         setTimezone(s.timezone);
         setLocations(s.locations);
         setTemplates(s.templates);
@@ -56,7 +57,7 @@ function SettingsInner() {
           appId,
           appSecret, // blank keeps the saved secret; it is never sent back to the browser
           graphVersion,
-          defaultGapMinutes: gap,
+          defaultGapSeconds: gap,
           timezone,
           locations,
           templates,
@@ -142,11 +143,12 @@ function SettingsInner() {
 
       <Card title="Posting defaults">
         <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className={labelCls}>Default gap between posts per Page (minutes)</label>
-            <input type="number" min={0} max={1440} className={inputCls} value={gap}
-              onChange={(e) => setGap(Math.max(0, Number(e.target.value) || 0))} />
-          </div>
+          <GapSelector
+            label="Default gap between posts per Page (seconds)"
+            value={gap}
+            onChange={setGap}
+            hint="Create Batch mein yehi gap pehle se select hoga, wahan badal bhi sakte hain"
+          />
           <div>
             <label className={labelCls}>Timezone</label>
             <input className={inputCls} value={timezone} onChange={(e) => setTimezone(e.target.value)}

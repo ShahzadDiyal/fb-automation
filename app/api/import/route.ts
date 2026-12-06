@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       accounts: store.accounts,
       media: store.media,
       locations: store.settings.locations,
-      defaultGapMinutes: store.settings.defaultGapMinutes,
+      defaultGapSeconds: store.settings.defaultGapSeconds,
     });
 
     return NextResponse.json({ ok: true, fileName: file.name, notes, media: mediaResult, ...preview });

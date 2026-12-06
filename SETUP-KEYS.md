@@ -222,7 +222,8 @@ META_APP_SECRET=aapka-app-secret
 
 - **Marketplace listings** is software se nahi hongi — Facebook us ke liye
   official API nahi deta. Ye sirf **Facebook Pages** ke liye hai.
-- Posts ke darmiyan **gap (minutes)** zaroor rakhein. Bina gap ke bohat si
-  aik jaisi posts Page/ID ko restrict kar sakti hain.
+- Posts ke darmiyan **gap seconds mein** aap khud select karte hain
+  (10 sec, 20 sec, 1 min ya custom), frontend se ya sheet ke `gap_seconds`
+  column se. Boht chhota gap restriction ka risk barha deta hai.
 - `.env.local`, `data/` aur `uploads/` kabhi GitHub par upload na karein —
   in mein aapke tokens hote hain (ye pehle se `.gitignore` mein hain).

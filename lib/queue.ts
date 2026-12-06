@@ -5,7 +5,8 @@ import type { BatchStatus, Job, Store } from "./types";
 
 /**
  * In-process queue worker.
- * - Ticks every 5s; started from instrumentation.ts and lazily from API routes.
+ * - Ticks every 2s so second-level post gaps (10s/20s) are real;
+ *   started from instrumentation.ts and lazily from API routes.
  * - A job runs only when runAfter <= now (schedule + per-page gap spacing
  *   are baked into runAfter at batch creation and after retries).
  * - Max 1 concurrent post per Page, max 3 overall; pages run staggered
@@ -30,7 +31,7 @@ export function ensureWorker() {
   started = true;
   const timer = setInterval(() => {
     void tick();
-  }, 5000);
+  }, 2000);
   // Do not keep a CLI process alive just for the worker.
   if (typeof timer.unref === "function") timer.unref();
   void tick();
@@ -214,7 +215,7 @@ export async function retryFailed(filter: { jobId?: string; batchId?: string }) 
     const perPageCount = new Map<string, number>();
     for (const job of targets) {
       const batch = store.batches.find((b) => b.id === job.batchId);
-      const gapMs = (batch?.gapMinutes ?? 5) * 60_000;
+      const gapMs = (batch?.gapSeconds ?? 20) * 1_000;
       const idx = perPageCount.get(job.pageId) ?? 0;
       perPageCount.set(job.pageId, idx + 1);
       job.status = "pending";

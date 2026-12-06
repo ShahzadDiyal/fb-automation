@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { LogEntry, Store } from "./types";
+import { DEFAULT_GAP_SECONDS, clampGapSeconds } from "./gap";
 import { newId } from "./crypto";
 
 /**
@@ -21,7 +22,7 @@ function defaultStore(): Store {
       appId: "",
       appSecretEnc: "",
       graphVersion: "v21.0",
-      defaultGapMinutes: 5,
+      defaultGapSeconds: DEFAULT_GAP_SECONDS,
       timezone: "Asia/Karachi",
       locations: [],
       templates: [],
@@ -42,13 +43,38 @@ function load(): Store {
   if (cache) return cache;
   try {
     const raw = fs.readFileSync(STORE_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<Store>;
-    const base = defaultStore();
-    cache = {
-      ...base,
-      ...parsed,
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    const parsed = JSON.parse(raw) as Partial<Store> & {
+      settings?: Partial<Store["settings"]> & { defaultGapMinutes?: number };
+      batches?: (Store["batches"][number] & { gapMinutes?: number })[];
     };
+    const base = defaultStore();
+    // Backward compat: gap used to be stored in minutes. Convert old
+    // records (minutes x60) so existing accounts/Pages/history keep working.
+    const legacySettings: Partial<Store["settings"]> & { defaultGapMinutes?: number } =
+      parsed.settings ?? {};
+    const settings = { ...base.settings, ...legacySettings };
+    if (typeof legacySettings.defaultGapSeconds !== "number") {
+      settings.defaultGapSeconds =
+        typeof legacySettings.defaultGapMinutes === "number"
+          ? clampGapSeconds(legacySettings.defaultGapMinutes * 60)
+          : base.settings.defaultGapSeconds;
+    }
+    delete (settings as { defaultGapMinutes?: number }).defaultGapMinutes;
+    const legacyBatches = (parsed.batches ?? []) as (Store["batches"][number] & {
+      gapMinutes?: number;
+    })[];
+    const batches = legacyBatches.map((b) => {
+      const batch: Store["batches"][number] & { gapMinutes?: number } = { ...b };
+      if (typeof batch.gapSeconds !== "number") {
+        batch.gapSeconds =
+          typeof b.gapMinutes === "number"
+            ? clampGapSeconds(b.gapMinutes * 60)
+            : DEFAULT_GAP_SECONDS;
+      }
+      delete (batch as { gapMinutes?: number }).gapMinutes;
+      return batch;
+    });
+    cache = { ...base, ...parsed, settings, batches };
   } catch {
     cache = defaultStore();
   }

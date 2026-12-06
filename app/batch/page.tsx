@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, api, btnGhost, btnPrimary, inputCls, labelCls,
 } from "@/components/ui";
+import GapSelector from "@/components/GapSelector";
+import { formatGap } from "@/lib/gap";
 
 interface PageRow {
   id: string; accountId: string; name: string; enabled: boolean;
@@ -13,7 +15,7 @@ interface PageRow {
 }
 interface MediaItem { id: string; originalName: string; tag: string }
 interface SettingsData {
-  defaultGapMinutes: number;
+  defaultGapSeconds: number;
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
 }
@@ -46,7 +48,7 @@ export default function BatchPage() {
   const [template, setTemplate] = useState("");
   const [rotateTemplates, setRotateTemplates] = useState(false);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
-  const [gapMinutes, setGapMinutes] = useState(5);
+  const [gapSeconds, setGapSeconds] = useState(20);
   const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
   const [scheduledFor, setScheduledFor] = useState("");
   const [preview, setPreview] = useState<PreviewPost[]>([]);
@@ -64,7 +66,7 @@ export default function BatchPage() {
         setPages(p.pages);
         setMedia(m.media);
         setSettings(s);
-        setGapMinutes(s.defaultGapMinutes);
+        setGapSeconds(s.defaultGapSeconds);
         setSelectedPages(new Set(p.pages.filter((x) => x.enabled).map((x) => x.id)));
         if (s.templates[0]) setTemplate(s.templates[0].body);
       })
@@ -176,7 +178,7 @@ export default function BatchPage() {
             placeId: p.placeId,
             whatsapp: p.whatsapp,
           })),
-          gapMinutes,
+          gapSeconds,
           cta,
           scheduledFor:
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
@@ -270,14 +272,12 @@ export default function BatchPage() {
               logs a clear warning (never silently).
             </p>
           </div>
-          <div>
-            <label className={labelCls}>Gap between posts per Page (minutes)</label>
-            <input type="number" min={0} max={1440} className={inputCls} value={gapMinutes}
-              onChange={(e) => setGapMinutes(Math.max(0, Number(e.target.value) || 0))} />
-            <p className="mt-1 text-xs text-slate-500">
-              Spacing protects Pages from spam/rate limits. Do not use 0 for big batches.
-            </p>
-          </div>
+          <GapSelector
+            label="Gap between posts per Page (seconds)"
+            value={gapSeconds}
+            onChange={setGapSeconds}
+            hint="jitna gap chahein select karein, 10 sec, 20 sec, 1 min ya custom"
+          />
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -397,7 +397,7 @@ export default function BatchPage() {
                   <Badge tone="blue">{post.pageName}</Badge>
                   <span className="text-slate-500">Post {post.index}</span>
                   <span className="text-slate-400">
-                    starts after ~{Math.round((post.index - 1) * gapMinutes)} min on this Page
+                    starts after ~{formatGap((post.index - 1) * gapSeconds)} on this Page
                   </span>
                 </div>
                 <div className="grid gap-3 lg:grid-cols-[1fr_260px]">

@@ -25,7 +25,7 @@ const COLUMNS: [string, string][] = [
   ["locations", "Areas comma se alag (Camden Town, Brixton, Stratford), har post par agla area"],
   ["cta", "none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega"],
   ["phone", "WhatsApp / call number (cta whatsapp ya call ho to)"],
-  ["gap_minutes", "Ek Page ki posts ke darmiyan gap (maslan 45)"],
+  ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (10, 20, 60 jitna chahein). Purani sheet ka gap_minutes bhi chalega"],
   ["start_time", "Pehli post ka waqt (2026-12-07 09:00). Khaali = abhi start"],
 ];
 
@@ -77,7 +77,7 @@ export default function ImportPage() {
           })),
           // Batch-level gap is only the retry spacing fallback; each post
           // already carries its exact time from the sheet.
-          gapMinutes: 45,
+          gapSeconds: 20,
           cta: preview.posts[0].cta,
         }),
       });

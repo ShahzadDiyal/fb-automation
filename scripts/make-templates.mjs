@@ -10,7 +10,7 @@ const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "p
 // "section" is only a label for humans; the software ignores extra columns.
 const HEADERS = [
   "section", "page_name", "page_id", "repeat", "caption", "image_files",
-  "image_tag", "images_per_post", "locations", "cta", "phone", "gap_minutes",
+  "image_tag", "images_per_post", "locations", "cta", "phone", "gap_seconds",
   "start_time",
 ];
 
@@ -65,15 +65,15 @@ const perPostRows = SOFA_TYPES.map((type, i) => [
   AREAS[i],
   "", // cta khaali = Get Messages khud lag jayega
   PHONE,
-  45,
+  20,
   "",
 ]);
 
 const ROWS = [
-  ["A: Repeat mode", "Royal Sofas UK", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 45, ""],
-  ["A: Repeat mode", "Royal Wardrobes UK", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 45, ""],
-  ["A: Repeat mode", "Royal Sofas London", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 45, ""],
-  ["A: Repeat mode", "Royal Wardrobes London", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 45, ""],
+  ["A: Repeat mode", "Royal Sofas UK", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Wardrobes UK", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Sofas London", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Wardrobes London", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 20, ""],
   ...perPostRows,
   [
     "C: Exact mode", "Royal Sofas UK", "", 1,
@@ -84,7 +84,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "sofa-grey-3-seater.jpg, sofa-grey-2-seater.jpg", "", 2,
-    "Camden Town", "whatsapp", PHONE, 45, "",
+    "Camden Town", "whatsapp", PHONE, 20, "",
   ],
   [
     "C: Exact mode", "Royal Wardrobes London", "", 1,
@@ -95,7 +95,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "wardrobe-sliding-mirror.jpg", "", 1,
-    "Brixton", "message", PHONE, 45, "",
+    "Brixton", "message", PHONE, 20, "",
   ],
   [
     "C: Exact mode", "Royal Sofas London", "", 1,
@@ -106,7 +106,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "verona-u-shape-sofa.jpg", "", 1,
-    "Stratford", "message", PHONE, 45, "",
+    "Stratford", "message", PHONE, 20, "",
   ],
 ];
 
@@ -122,7 +122,7 @@ const GUIDE = [
   ["locations", "Areas comma se alag likhein. Har post par agla area use hoga. Maslan: Camden Town, Brixton, Stratford"],
   ["cta", "Post ke neeche wala button: none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega."],
   ["phone", "WhatsApp ya call ka number. Maslan: +44 7529 661726"],
-  ["gap_minutes", "Ek Page ki do posts ke darmiyan kitne minute ka gap. 45 matlab har post 45 minute baad. Spam se bachne ke liye 30 se 60 rakhein."],
+  ["gap_seconds", "Ek Page ki do posts ke darmiyan kitne SECOND ka gap. 10 matlab 10 second, 20 matlab 20 second, 60 matlab 1 minute. Jitna chahein likhein."],
   ["start_time", "Pehli post kab jaye. Format: 2026-12-07 09:00. Khaali chhoda to abhi start ho jayegi."],
   ["", ""],
   ["ZIP kaise banayein", "Ek folder banayein, us mein ye sheet rakhein, phir sofas naam ka folder bana kar sofa images us mein, wardrobes folder mein wardrobe images. Phir poore folder ko zip karke Import page par upload karein. Folder ka naam hi image_tag ban jayega."],

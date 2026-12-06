@@ -119,8 +119,8 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 - **Create Batch** — select Pages → posts per Page → images per post (0–10,
   auto-rotated from selected media, offset per Page) → caption template with
   `{location}` `{page}` `{index}` placeholders → locations rotate from the
-  saved list → CTA (none / Get messages / WhatsApp / Call) → gap minutes
-  between posts per Page → publish now or schedule start → full preview where
+  saved list → CTA (none / Get messages / WhatsApp / Call) → gap in seconds
+  between posts per Page (preset chips 0/10/20/30/60/120/300 or custom) → publish now or schedule start → full preview where
   every post's caption, images and location can be edited → **Run**.
 - **Import** — upload one Excel (.xlsx), CSV or ZIP (sheet + images) and the
   whole plan becomes posts: one row per Page with `repeat=10` makes 10 posts
@@ -158,7 +158,8 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   batch pauses — reconnect the ID, then Resume.
 - **Spam/rate limits still apply.** The API does not bypass Facebook policy.
   Identical posts blasted across many Pages, or 10 posts back-to-back with no
-  gap, can get Pages/IDs restricted. Keep a real gap (minutes, not seconds),
+  gap, can get Pages/IDs restricted. The gap is yours to choose in seconds
+  (10, 20, 60, ...), but very small gaps raise the restriction risk,
   vary captions/images/locations per post, and stop if Facebook returns
   rate-limit errors (the queue backs off, but repeated hits mean slow down).
 - **Multiple IDs:** connect only IDs you legitimately manage. Facebook's terms
@@ -182,7 +183,7 @@ it into that many posts:
 | `locations` | Comma-separated areas, rotated across repeats |
 | `cta` | `none` / `message` / `whatsapp` / `call` (blank = Get Messages on every post) |
 | `phone` | Number for whatsapp/call |
-| `gap_minutes` | Spacing between posts on the same Page |
+| `gap_seconds` | Spacing between posts on the same Page, in seconds (10, 20, 60, ...). Legacy `gap_minutes` sheets still work |
 | `start_time` | First post time (`2026-12-07 09:00`), blank = now |
 
 Upload `.xlsx`, `.csv`, or a `.zip` containing the sheet plus images (an
@@ -221,8 +222,8 @@ Do NOT write content per Page or per post. Upload once, reuse daily:
    Run. The sheet is the easier daily habit at 25+ IDs.
 
 Example: 25 IDs x 2 Pages x 10 posts = 500 posts/day needs no daily
-content work after the one-time pack above. Keep a real gap between posts
-on each Page (e.g. 30-60 min, so 10 posts spread over the day) and stop an
+content work after the one-time pack above. Choose the gap per Page in
+seconds on the frontend/sheet and stop an
 ID for the day if Facebook rate-limits it.
 
 Note on connecting many IDs: in Meta app development mode only IDs with an

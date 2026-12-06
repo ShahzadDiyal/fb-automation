@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { encryptionKeyIsDevOnly, encrypt, newId } from "@/lib/crypto";
 import { readStore, updateStore } from "@/lib/store";
 import type { CaptionTemplate, SavedLocation } from "@/lib/types";
+import { clampGapSeconds } from "@/lib/gap";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export async function GET() {
     hasSecret: Boolean(settings.appSecretEnc || process.env.META_APP_SECRET),
     secretFromEnv: Boolean(!settings.appSecretEnc && process.env.META_APP_SECRET),
     graphVersion: settings.graphVersion,
-    defaultGapMinutes: settings.defaultGapMinutes,
+    defaultGapSeconds: settings.defaultGapSeconds,
     timezone: settings.timezone,
     locations: settings.locations,
     templates: settings.templates,
@@ -26,7 +27,8 @@ export async function PUT(req: NextRequest) {
     appId?: string;
     appSecret?: string; // blank = keep existing; never echoed back
     graphVersion?: string;
-    defaultGapMinutes?: number;
+    defaultGapSeconds?: number;
+    defaultGapMinutes?: number; // legacy clients
     timezone?: string;
     locations?: SavedLocation[];
     templates?: CaptionTemplate[];
@@ -40,8 +42,10 @@ export async function PUT(req: NextRequest) {
     if (typeof body.graphVersion === "string" && /^v\d+\.\d+$/.test(body.graphVersion)) {
       s.graphVersion = body.graphVersion;
     }
-    if (typeof body.defaultGapMinutes === "number") {
-      s.defaultGapMinutes = Math.max(0, Math.min(24 * 60, body.defaultGapMinutes));
+    if (typeof body.defaultGapSeconds === "number") {
+      s.defaultGapSeconds = clampGapSeconds(body.defaultGapSeconds);
+    } else if (typeof body.defaultGapMinutes === "number") {
+      s.defaultGapSeconds = clampGapSeconds(body.defaultGapMinutes * 60);
     }
     if (typeof body.timezone === "string" && body.timezone.trim()) {
       s.timezone = body.timezone.trim();

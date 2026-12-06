@@ -16,7 +16,7 @@ export interface Settings {
   appId: string;
   appSecretEnc: string; // AES-256-GCM encrypted, never sent to client
   graphVersion: string;
-  defaultGapMinutes: number;
+  defaultGapSeconds: number;
   timezone: string;
   locations: SavedLocation[];
   templates: CaptionTemplate[];
@@ -78,7 +78,7 @@ export interface Batch {
   id: string;
   createdAt: string;
   status: BatchStatus;
-  gapMinutes: number;
+  gapSeconds: number;
   cta: CtaType;
   scheduledFor: string | null;
   total: number;

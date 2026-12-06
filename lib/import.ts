@@ -75,7 +75,7 @@ export const IMPORT_COLUMNS = [
   "locations",
   "cta",
   "phone",
-  "gap_minutes",
+  "gap_seconds",
   "start_time",
 ] as const;
 
@@ -102,7 +102,9 @@ const HEADER_ALIASES: Record<string, string> = {
   cta: "cta", button: "cta", action: "cta", calltoaction: "cta",
   phone: "phone", whatsapp: "phone", whatsappnumber: "phone", number: "phone",
   contact: "phone", mobile: "phone",
-  gapminutes: "gap_minutes", gap: "gap_minutes", intervalminutes: "gap_minutes",
+  gapseconds: "gap_seconds", gap: "gap_seconds", intervalseconds: "gap_seconds",
+  spacingseconds: "gap_seconds", gapsec: "gap_seconds",
+  gapminutes: "gap_minutes", intervalminutes: "gap_minutes",
   spacingminutes: "gap_minutes",
   starttime: "start_time", start: "start_time", startdate: "start_time",
   schedule: "start_time", scheduledfor: "start_time", datetime: "start_time",
@@ -307,7 +309,7 @@ export interface ImportContext {
   accounts: FbAccount[];
   media: MediaItem[];
   locations: SavedLocation[];
-  defaultGapMinutes: number;
+  defaultGapSeconds: number;
   nowMs?: number;
 }
 
@@ -393,14 +395,21 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
         }
       }
     }
-    let gapMinutes = ctx.defaultGapMinutes;
+    // Gap is in seconds, chosen by the user (10, 20, 60, ...). Legacy
+    // gap_minutes sheets still work (converted x60); gap_seconds wins.
+    let gapSeconds = ctx.defaultGapSeconds;
     if ((f.gap_minutes ?? "").trim()) {
       const n = Number(f.gap_minutes);
       if (!Number.isFinite(n) || n < 0) err(`gap_minutes "${f.gap_minutes}" sahi number nahi hai.`);
-      else gapMinutes = Math.min(24 * 60, n);
+      else gapSeconds = Math.min(86_400, Math.round(n * 60));
     }
-    if (gapMinutes === 0 && repeat > 1)
-      warn("gap_minutes 0 hai, saari posts ek ke baad ek foran jayengi. Spam restriction ka risk hai, 30-60 minute gap behtar hai.");
+    if ((f.gap_seconds ?? "").trim()) {
+      const n = Number(f.gap_seconds);
+      if (!Number.isFinite(n) || n < 0) err(`gap_seconds "${f.gap_seconds}" sahi number nahi hai.`);
+      else gapSeconds = Math.min(86_400, Math.round(n));
+    }
+    if (gapSeconds < 10 && repeat > 1)
+      warn(`gap_seconds ${gapSeconds} hai, posts foran ek ke baad ek jayengi. Spam restriction ka risk hai, lekin gap aap ki marzi hai, software rokega nahi.`);
 
     // --- Caption / CTA / start ---
     const captionTemplate = (f.caption ?? "").trim();
@@ -477,7 +486,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     if (!pageOrder.has(page.id)) pageOrder.set(page.id, pageOrder.size);
     const order = pageOrder.get(page.id)!;
     const locations = splitList(f.locations);
-    const gapMs = gapMinutes * 60_000;
+    const gapMs = gapSeconds * 1_000;
     // Tag pools start at a different offset per Page so 50 Pages do not all
     // post the same first image, and each Page keeps its own cursor so its
     // images do not repeat until that Page has used the whole pool.

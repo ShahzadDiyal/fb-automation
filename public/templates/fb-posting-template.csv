@@ -1,77 +1,77 @@
-section,page_name,page_id,repeat,caption,image_files,image_tag,images_per_post,locations,cta,phone,gap_minutes,start_time
+section,page_name,page_id,repeat,caption,image_files,image_tag,images_per_post,locations,cta,phone,gap_seconds,start_time
 A: Repeat mode,Royal Sofas UK,,10,"🛋️ {Beautiful|Stylish|Comfortable} sofas now available in {location}! ❤️
 ✨ 2 seater, 3 seater and 3+2 sofa sets in many colours
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
 🏡 Perfect for your living room
-📲 Call / WhatsApp +44 7529 661726",,sofas,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",,sofas,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,20,
 A: Repeat mode,Royal Wardrobes UK,,10,"✨ {Beautiful|Stylish|Spacious} wardrobes now available in {location}! ❤️
 🪞 2 door, 3 door, 4 door, sliding and mirrored wardrobes
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
 🏡 Perfect for your bedroom
-📲 Call / WhatsApp +44 7529 661726",,wardrobes,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",,wardrobes,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,20,
 A: Repeat mode,Royal Sofas London,,10,"🛋️ {Beautiful|Stylish|Comfortable} sofas now available in {location}! ❤️
 ✨ 2 seater, 3 seater and 3+2 sofa sets in many colours
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
 🏡 Perfect for your living room
-📲 Call / WhatsApp +44 7529 661726",,sofas,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",,sofas,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,20,
 A: Repeat mode,Royal Wardrobes London,,10,"✨ {Beautiful|Stylish|Spacious} wardrobes now available in {location}! ❤️
 🪞 2 door, 3 door, 4 door, sliding and mirrored wardrobes
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
 🏡 Perfect for your bedroom
-📲 Call / WhatsApp +44 7529 661726",,wardrobes,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",,wardrobes,1,"Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton",message,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ 2 seater sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-01.jpg,,1,Camden Town,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-01.jpg,,1,Camden Town,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ 3 seater sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-02.jpg,,1,Brixton,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-02.jpg,,1,Brixton,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ 3+2 sofa set available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726","sofa-03a.jpg, sofa-03b.jpg",,2,Stratford,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726","sofa-03a.jpg, sofa-03b.jpg",,2,Stratford,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Corner sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-04.jpg,,1,Hackney Central,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-04.jpg,,1,Hackney Central,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ U shape sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-05.jpg,,1,Peckham,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-05.jpg,,1,Peckham,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Chesterfield sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-06.jpg,,1,Wembley,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-06.jpg,,1,Wembley,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Verona sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-07.jpg,,1,Ilford,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-07.jpg,,1,Ilford,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Dylan sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-08.jpg,,1,Greenwich,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-08.jpg,,1,Greenwich,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Fabric sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-09.jpg,,1,Tooting,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-09.jpg,,1,Tooting,,+44 7529 661726,20,
 B: Per-post mode,Royal Sofas UK,61597175280707,1,"🛋️ Velvet sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",sofa-10.jpg,,1,Acton,,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",sofa-10.jpg,,1,Acton,,+44 7529 661726,20,
 C: Exact mode,Royal Sofas UK,,1,"🛋️ Grey fabric 3+2 sofa set available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726","sofa-grey-3-seater.jpg, sofa-grey-2-seater.jpg",,2,Camden Town,whatsapp,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726","sofa-grey-3-seater.jpg, sofa-grey-2-seater.jpg",,2,Camden Town,whatsapp,+44 7529 661726,20,
 C: Exact mode,Royal Wardrobes London,,1,"✨ Sliding door wardrobe with mirror available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",wardrobe-sliding-mirror.jpg,,1,Brixton,message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",wardrobe-sliding-mirror.jpg,,1,Brixton,message,+44 7529 661726,20,
 C: Exact mode,Royal Sofas London,,1,"🛋️ Verona U shape sofa available in {location}! ❤️
 🚚 FREE delivery anywhere in the UK
 💷 Cash on delivery, inspect first then pay
-📲 Call / WhatsApp +44 7529 661726",verona-u-shape-sofa.jpg,,1,Stratford,message,+44 7529 661726,45,
+📲 Call / WhatsApp +44 7529 661726",verona-u-shape-sofa.jpg,,1,Stratford,message,+44 7529 661726,20,

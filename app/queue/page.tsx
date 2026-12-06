@@ -6,9 +6,10 @@ import {
   Badge, Card, Empty, Shimmer, api, btnDanger, btnGhost, btnPrimary,
   fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
+import { formatGap } from "@/lib/gap";
 
 interface BatchRow {
-  id: string; createdAt: string; status: string; gapMinutes: number;
+  id: string; createdAt: string; status: string; gapSeconds: number;
   cta: string; scheduledFor: string | null; total: number;
 }
 interface JobRow {
@@ -80,7 +81,7 @@ export default function QueuePage() {
           return (
             <Card
               key={batch.id}
-              title={`Batch · ${batch.total} post(s) · gap ${batch.gapMinutes} min · CTA ${batch.cta}`}
+              title={`Batch · ${batch.total} post(s) · gap ${formatGap(batch.gapSeconds)} · CTA ${batch.cta}`}
               action={
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={statusTone(batch.status)}>{batch.status}</Badge>
@@ -162,7 +163,7 @@ export default function QueuePage() {
             {data.recentBatches.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5">
                 <Badge tone={statusTone(b.status)}>{b.status}</Badge>
-                <span>{b.total} post(s), gap {b.gapMinutes} min, CTA {b.cta}</span>
+                <span>{b.total} post(s), gap {formatGap(b.gapSeconds)}, CTA {b.cta}</span>
                 <span className="text-xs text-slate-400">{fmtDateTime(b.createdAt)}</span>
                 <Link href="/history" className="ml-auto text-brand hover:underline">History →</Link>
               </li>

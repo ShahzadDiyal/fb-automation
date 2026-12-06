@@ -34,7 +34,7 @@ badal / barha dein.
 | `locations` | Areas comma se alag: `Camden Town, Brixton, Stratford`. Har post par agla area use hoga |
 | `cta` | Button: `none`, `message`, `whatsapp` ya `call`. **Khaali chhoda to har post par Get Messages khud lag jayega** |
 | `phone` | WhatsApp / call number, maslan `+44 7529 661726` |
-| `gap_minutes` | Ek Page ki posts ke darmiyan gap. `45` matlab har post 45 minute baad. Spam restriction se bachne ke liye 30 se 60 rakhein |
+| `gap_seconds` | Ek Page ki posts ke darmiyan gap **seconds** mein. `10` matlab har post 10 second baad, `20` matlab 20 second, `60` matlab 1 minute. Jitna chahein likhein. Purani sheet ka `gap_minutes` bhi chalega (wo minute samjha jayega) |
 | `start_time` | Pehli post kab jaye, format `2026-12-07 09:00`. Khaali chhoda to abhi start |
 
 Extra columns hon to koi masla nahi, software ignore kar dega.
@@ -126,6 +126,6 @@ aur jab tak queue chal rahi ho computer/server on rehna chahiye.
 - **"images nahi mili"** — `image_files` ke naam ZIP/Media Library ke naam se
   bilkul match honay chahiye, spelling check karein.
 - **Do Pages ka naam ek jaisa** — un rows mein `page_id` likhein.
-- **Posts boht jaldi ja rahi hain** — `gap_minutes` barha dein (30-60).
+- **Posts boht jaldi ja rahi hain** — `gap_seconds` barha dein (maslan 60 ya 300).
   Ek hi caption/image har jagah repeat karne se Facebook spam samajh sakta
   hai, is liye caption mein `{a|b|c}` variants aur zyada images rakhein.

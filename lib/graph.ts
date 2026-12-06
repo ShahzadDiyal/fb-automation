@@ -83,16 +83,20 @@ async function graphFetch(
   }
   if (!res.ok || json.error) {
     const err = (json.error ?? {}) as Record<string, unknown>;
-    const message =
+    const code = typeof err.code === "number" ? err.code : null;
+    const subcode =
+      typeof err.error_subcode === "number" ? err.error_subcode : null;
+    const rawMessage =
       typeof err.message === "string"
         ? err.message
         : `Facebook API error (HTTP ${res.status})`;
-    throw new GraphError(
-      message,
-      typeof err.code === "number" ? err.code : null,
-      typeof err.error_subcode === "number" ? err.error_subcode : null,
-      res.status
-    );
+    // Keep Facebook's error code in the message so History shows e.g.
+    // "(#10) Application does not have permission for this action".
+    const message =
+      (code !== null ? `(#${code}) ` : "") +
+      rawMessage +
+      (subcode !== null ? ` (subcode ${subcode})` : "");
+    throw new GraphError(message, code, subcode, res.status);
   }
   return json;
 }
@@ -314,10 +318,21 @@ export async function publishJob(
       return await attempt(true);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (/call_to_action|cta/i.test(msg)) {
+      // The CTA button is the usual culprit when Graph rejects an otherwise
+      // postable job: error #10/#200 (permission), "does not have
+      // permission", or anything naming call_to_action. Retry once without
+      // the button so the post still goes out; if that also fails, the real
+      // error surfaces. Other errors (token, rate limit, ...) fail as-is.
+      const code = e instanceof GraphError ? e.code : null;
+      const ctaRejected =
+        code === 10 ||
+        code === 200 ||
+        /call_to_action|does not have permission|permission for this action/i.test(msg);
+      if (ctaRejected) {
         warning =
-          "CTA button not supported by the Graph API for this post; posted without the button. " +
-          `Facebook said: ${msg}`;
+          "CTA button (Get messages/WhatsApp/Call) Facebook ne is post par allow nahi kiya, " +
+          "is liye post button ke baghair publish ho gayi. " +
+          `Facebook error: ${msg}`;
         return attempt(false);
       }
       throw e;
