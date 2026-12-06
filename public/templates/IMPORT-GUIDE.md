@@ -36,7 +36,8 @@ Royal Sofas London, Royal Wardrobes London) x 10 posts.
   20 wardrobe images ko yehi naam de dein.
 - Har row ka location alag London micro-area hai (Camden Town, Brixton,
   Peckham, Stratford waghera).
-- `cta` `none` hai. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
+- `cta` `none` hai. Send message button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota.
+- `auto_comment` `yes` hai: har post publish hote hi pehla comment khud lagega, 📲 Message karein m.me link ke saath aur phone diya ho to WhatsApp link bhi. Customer usi comment se seedha message karega. Is ke liye Meta app mein `pages_manage_engagement` Add karke ID Reconnect karein (SETUP-KEYS dekhein).
 - `gap_seconds` 20 hai, matlab ek Page ki har post 20 second ke gap se jayegi.
 
 Aap ko sirf captions apni marzi se badalne hain (ya yehi rehne dein), images
@@ -51,7 +52,8 @@ ko yehi naam dene hain, aur ZIP bana kar upload karna hai.
 | `image_files` | Us post ki image ka exact naam, maslan `sofa-01.jpg`. Har row ki image alag rakhein. Ek post mein 2-3 images chahiye hon to comma se naam likhein: `sofa-01.jpg, sofa-02.jpg` |
 | `location` | Us post ka ek area, maslan `Camden Town`. Har row mein alag area likhein |
 | `place_id` | Location **tag** ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location / Page default ki Place ID lagegi. ID dhoondne ke liye software mein Settings → Saved locations mein **Search Place ID** use karein |
-| `cta` | `none` rakhein. Get Messages/WhatsApp/Call API par button nahi lagta, Page button use karein |
+| `cta` | `none` rakhein. Get Messages/WhatsApp/Call button API se post par nahi lagta |
+| `auto_comment` | `yes` ya khaali = har post par pehla comment m.me + WhatsApp link ke saath khud lagega. `no` = comment nahi lagega |
 | `phone` | Call / WhatsApp number, maslan `+44 7529 661726` |
 | `gap_seconds` | Ek Page ki posts ke darmiyan gap **seconds** mein. `20` matlab 20 second, `60` matlab 1 minute |
 
@@ -162,9 +164,12 @@ lane ke liye har row mein:
   locations → Search Place ID** se milegi. Agar `place_id` khaali ho to
   software saved location ke naam se ID dhoondhta hai, is liye naam exact
   match rakhein.
-- `cta` `none` rakhein. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
+- `cta` `none` rakhein aur `auto_comment` `yes` (ya khaali) rakhein.
+  Send message button API se post par nahi lagta aur Page ka action
+  button feed post par show nahi hota, is liye software har post par
+  pehla comment m.me + WhatsApp link ke saath khud lagata hai.
 - Pehle **1 post test** karein aur **History** ki verification line check
-  karein: `Location: … ✓` (button API se nahi lagta, Page button use karein).
+  karein: `Location: … ✓ · Message comment: lag gaya ✓`.
 - `place_id` khaali chhor sakte hain: sirf `location` mein naam likhein,
   software khud Facebook par jagah dhoondh kar tag kar dega aur ID save kar
   lega. History ki verification line mein resolved jagah ka naam dikhega.

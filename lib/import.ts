@@ -36,6 +36,7 @@ export interface ExpandedPost {
   placeId: string;
   cta: CtaType;
   whatsapp: string;
+  autoComment: boolean;
   runAfter: string; // ISO
   sourceRow: number;
 }
@@ -76,6 +77,7 @@ export const IMPORT_COLUMNS = [
   "locations",
   "place_id",
   "cta",
+  "auto_comment",
   "phone",
   "gap_seconds",
   "start_time",
@@ -104,6 +106,8 @@ const HEADER_ALIASES: Record<string, string> = {
   placeid: "place_id", placeids: "place_id", locationid: "place_id",
   locationids: "place_id", fbplaceid: "place_id",
   cta: "cta", button: "cta", action: "cta", calltoaction: "cta",
+  autocomment: "auto_comment", comment: "auto_comment",
+  firstcomment: "auto_comment", messagecomment: "auto_comment",
   phone: "phone", whatsapp: "phone", whatsappnumber: "phone", number: "phone",
   contact: "phone", mobile: "phone",
   gapseconds: "gap_seconds", gap: "gap_seconds", intervalseconds: "gap_seconds",
@@ -452,6 +456,13 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
           warn("start_time guzra hua waqt hai, posts abhi se start ho jayengi.");
       }
     }
+    // auto_comment: blank = yes (har post par message comment). Sirf
+    // explicit no/off/false band karta hai.
+    let autoComment = true;
+    const autoCommentRaw = (f.auto_comment ?? "").trim().toLowerCase();
+    if (["no", "off", "false", "0", "nahi"].includes(autoCommentRaw)) autoComment = false;
+    else if (autoCommentRaw && !["yes", "on", "true", "1", "haan"].includes(autoCommentRaw))
+      warn(`auto_comment "${f.auto_comment}" samajh nahi aaya, yes samajh liya gaya hai. Sirf yes ya no likhein.`);
     const phone = (f.phone ?? "").trim() || page?.defaults.whatsapp || "";
     if ((cta === "whatsapp" || cta === "call") && phone.replace(/\D/g, "").length < 7)
       warn(`cta ${cta} hai lekin phone number nahi diya, button shayad na lage. phone column mein number likhein.`);
@@ -573,6 +584,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
         placeId: placeId ?? "",
         cta,
         whatsapp: phone,
+        autoComment,
         runAfter: new Date(slot).toISOString(),
         sourceRow: row.__row,
       });

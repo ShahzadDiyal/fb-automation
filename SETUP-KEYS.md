@@ -87,16 +87,21 @@ karna kafi nahi hota. Ye karein:
    - `pages_show_list`
    - `pages_read_engagement`
    - `pages_manage_posts`
-   - `pages_messaging` (post par **Get Messages** button ke liye lazmi hai;
-     is ke baghair button nahi lagega, post button ke baghair jayegi)
+   - `pages_messaging`
+   - `pages_manage_engagement` (har post par **message comment** ke liye
+     lazmi hai: post publish hote hi pehla comment m.me + WhatsApp link
+     ke saath khud lagta hai. Get Messages button API se nahi lagta aur
+     Page ka action button feed post par show nahi hota, is liye yehi
+     comment customer ko message karne ka raasta deta hai)
    - `business_management` (business portfolio wale Pages ke liye)
 4. Save karein. Apni aur Tester IDs ke liye Development mode mein App Review
    ki zaroorat nahi.
 5. Software mein **Facebook Accounts → Connect** dobara karein aur permission
    screen par saari permissions tick rehne dein. **Jo IDs pehle se connect
    hain, unhein bhi ek dafa Reconnect karna hoga**, warna un ke purane
-   token mein `pages_messaging` nahi hoga aur Get Messages button nahi
-   lagega.
+   token mein `pages_manage_engagement` nahi hoga aur har post par
+   message comment nahi lagega (post phir bhi publish ho jayegi, History
+   mein warning aa jayegi).
 
 ## Step 4 — App ID aur App Secret lein
 
@@ -133,7 +138,8 @@ hain:
 | `pages_show_list` | ID ke tamam Pages ki list lena |
 | `pages_read_engagement` | Page ki basic maloomat parhna |
 | `pages_manage_posts` | Page par post publish karna |
-| `pages_messaging` | Post par Get Messages button lagana |
+| `pages_messaging` | Messenger se mutalliq permission |
+| `pages_manage_engagement` | Har post par message comment (m.me + WhatsApp link) lagana |
 | `business_management` | Business portfolio wale Pages lena |
 
 **App Review note:** Jab tak sirf aapki apni IDs (Admin/Tester) connect hoti

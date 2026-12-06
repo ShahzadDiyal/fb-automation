@@ -20,7 +20,8 @@ const COLUMNS: [string, string][] = [
   ["image_files", "Us post ki image ka exact naam (sofa-01.jpg). Har row ki image alag rakhein. 2-3 images hon to comma se naam likhein"],
   ["location", "Us post ka ek area (Camden Town). Har row mein alag area likhein"],
   ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
-  ["cta", "none rakhein. Get Messages/WhatsApp/Call API par button nahi lagta, Page button use karein. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga."],
+  ["cta", "none rakhein. Get Messages/WhatsApp/Call button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Message ke liye auto_comment use karein."],
+  ["auto_comment", "yes (ya khaali) = post publish hote hi pehla comment khud lagega: 📲 Message karein m.me link ke saath, phone diya ho to WhatsApp link bhi. no = comment nahi lagega"],
   ["phone", "Call / WhatsApp number"],
   ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
   ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],
@@ -72,6 +73,7 @@ export default function ImportPage() {
             placeId: p.placeId,
             whatsapp: p.whatsapp,
             cta: p.cta,
+            autoComment: p.autoComment,
             runAfter: p.runAfter,
           })),
           // Batch-level gap is only the retry spacing fallback; each post
@@ -256,6 +258,7 @@ export default function ImportPage() {
                       <th className="py-2 pr-3">Location</th>
                       <th className="py-2 pr-3">Images</th>
                       <th className="py-2 pr-3">CTA</th>
+                      <th className="py-2 pr-3">Comment</th>
                       <th className="py-2">Caption</th>
                     </tr>
                   </thead>
@@ -270,6 +273,7 @@ export default function ImportPage() {
                           {p.imageIds.length}
                         </td>
                         <td className="py-2 pr-3">{p.cta}</td>
+                        <td className="py-2 pr-3">{p.autoComment ? "yes" : "no"}</td>
                         <td className="max-w-md py-2">
                           <span className="line-clamp-2 whitespace-pre-line">{p.caption}</span>
                         </td>

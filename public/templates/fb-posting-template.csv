@@ -1,4 +1,4 @@
-page_name,caption,image_files,location,place_id,cta,phone,gap_seconds
+page_name,caption,image_files,location,place_id,cta,auto_comment,phone,gap_seconds
 Royal Sofas UK,"🛋️ 2 SEATER SOFA AVAILABLE IN CAMDEN TOWN ❤️
 ✨ Compact grey fabric 2 seater, ab Camden Town mein bhi dastiyab hai.
 ❤️ Chhote living room aur flat ke liye perfect size
@@ -8,7 +8,7 @@ Royal Sofas UK,"🛋️ 2 SEATER SOFA AVAILABLE IN CAMDEN TOWN ❤️
 📍 Serving Camden Town aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-01.jpg,Camden Town,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-01.jpg,Camden Town,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ 3 SEATER SOFA AVAILABLE IN BRIXTON ❤️
 ✨ Spacious 3 seater in soft chenille, ab Brixton mein bhi dastiyab hai.
 ❤️ Poori family ke baithne ke liye khuli aur araam deh seat
@@ -18,7 +18,7 @@ Royal Sofas UK,"🛋️ 3 SEATER SOFA AVAILABLE IN BRIXTON ❤️
 📍 Serving Brixton aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-02.jpg,Brixton,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-02.jpg,Brixton,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ 3+2 SOFA SET AVAILABLE IN PECKHAM ❤️
 ✨ Classic 3+2 sofa set in warm beige, ab Peckham mein bhi dastiyab hai.
 ❤️ Bare living room ko complete look dene wala set
@@ -28,7 +28,7 @@ Royal Sofas UK,"🛋️ 3+2 SOFA SET AVAILABLE IN PECKHAM ❤️
 📍 Serving Peckham aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-03.jpg,Peckham,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-03.jpg,Peckham,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ CORNER SOFA AVAILABLE IN STRATFORD ❤️
 ✨ Modern corner sofa in dark grey, ab Stratford mein bhi dastiyab hai.
 ❤️ Kamre ke kone ko behtareen tareeqay se use karein
@@ -38,7 +38,7 @@ Royal Sofas UK,"🛋️ CORNER SOFA AVAILABLE IN STRATFORD ❤️
 📍 Serving Stratford aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-04.jpg,Stratford,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-04.jpg,Stratford,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ U SHAPE SOFA AVAILABLE IN HACKNEY CENTRAL ❤️
 ✨ Luxury U shape sofa with deep seats, ab Hackney Central mein bhi dastiyab hai.
 ❤️ Movie night aur mehmanon ke liye shaandaar choice
@@ -48,7 +48,7 @@ Royal Sofas UK,"🛋️ U SHAPE SOFA AVAILABLE IN HACKNEY CENTRAL ❤️
 📍 Serving Hackney Central aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-05.jpg,Hackney Central,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-05.jpg,Hackney Central,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ VERONA SOFA AVAILABLE IN CLAPHAM ❤️
 ✨ Verona chenille sofa with scatter back cushions, ab Clapham mein bhi dastiyab hai.
 ❤️ Stylish design jo har ghar mein jachta hai
@@ -58,7 +58,7 @@ Royal Sofas UK,"🛋️ VERONA SOFA AVAILABLE IN CLAPHAM ❤️
 📍 Serving Clapham aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-06.jpg,Clapham,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-06.jpg,Clapham,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ DYLAN SOFA AVAILABLE IN BATTERSEA ❤️
 ✨ Dylan jumbo cord sofa in full grey, ab Battersea mein bhi dastiyab hai.
 ❤️ Jumbo cord ki garam aur naram feel
@@ -68,7 +68,7 @@ Royal Sofas UK,"🛋️ DYLAN SOFA AVAILABLE IN BATTERSEA ❤️
 📍 Serving Battersea aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-07.jpg,Battersea,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-07.jpg,Battersea,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ CHESTERFIELD SOFA AVAILABLE IN TOTTENHAM ❤️
 ✨ Timeless Chesterfield sofa with buttoned back, ab Tottenham mein bhi dastiyab hai.
 ❤️ Classic British style, har drawing room ki shaan
@@ -78,7 +78,7 @@ Royal Sofas UK,"🛋️ CHESTERFIELD SOFA AVAILABLE IN TOTTENHAM ❤️
 📍 Serving Tottenham aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-08.jpg,Tottenham,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-08.jpg,Tottenham,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ 1 SEATER ARMCHAIR AVAILABLE IN WEMBLEY ❤️
 ✨ Cosy 1 seater armchair, ab Wembley mein bhi dastiyab hai.
 ❤️ Parhne aur chai peene ka apna khaas kona
@@ -88,7 +88,7 @@ Royal Sofas UK,"🛋️ 1 SEATER ARMCHAIR AVAILABLE IN WEMBLEY ❤️
 📍 Serving Wembley aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-09.jpg,Wembley,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-09.jpg,Wembley,,,yes,+44 7529 661726,20
 Royal Sofas UK,"🛋️ SOFA BED AVAILABLE IN ILFORD ❤️
 ✨ Practical sofa bed for guests, ab Ilford mein bhi dastiyab hai.
 ❤️ Din mein sofa, raat mein araam deh bed
@@ -98,7 +98,7 @@ Royal Sofas UK,"🛋️ SOFA BED AVAILABLE IN ILFORD ❤️
 📍 Serving Ilford aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-10.jpg,Ilford,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-10.jpg,Ilford,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ 2 DOOR WARDROBE AVAILABLE IN ANGEL ISLINGTON ❤️
 🏡 Compact 2 door wardrobe, ab Angel Islington mein bhi mil raha hai.
 ❤️ Chhote bedroom ke liye perfect size
@@ -108,7 +108,7 @@ Royal Wardrobes UK,"✨ 2 DOOR WARDROBE AVAILABLE IN ANGEL ISLINGTON ❤️
 📍 Serving Angel Islington aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-01.jpg,Angel Islington,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-01.jpg,Angel Islington,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ 3 DOOR WARDROBE AVAILABLE IN CANARY WHARF ❤️
 🏡 Spacious 3 door wardrobe, ab Canary Wharf mein bhi mil raha hai.
 ❤️ Kapron ke liye zyada jagah, saaf suthra design
@@ -118,7 +118,7 @@ Royal Wardrobes UK,"✨ 3 DOOR WARDROBE AVAILABLE IN CANARY WHARF ❤️
 📍 Serving Canary Wharf aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-02.jpg,Canary Wharf,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-02.jpg,Canary Wharf,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ 4 DOOR WARDROBE AVAILABLE IN ELEPHANT AND CASTLE ❤️
 🏡 Large 4 door wardrobe, ab Elephant and Castle mein bhi mil raha hai.
 ❤️ Poori family ke kapre ek hi jagah
@@ -128,7 +128,7 @@ Royal Wardrobes UK,"✨ 4 DOOR WARDROBE AVAILABLE IN ELEPHANT AND CASTLE ❤️
 📍 Serving Elephant and Castle aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-03.jpg,Elephant and Castle,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-03.jpg,Elephant and Castle,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ 5 DOOR WARDROBE AVAILABLE IN SHEPHERD'S BUSH ❤️
 🏡 Extra large 5 door wardrobe, ab Shepherd's Bush mein bhi mil raha hai.
 ❤️ Bare bedroom ke liye shaandaar storage
@@ -138,7 +138,7 @@ Royal Wardrobes UK,"✨ 5 DOOR WARDROBE AVAILABLE IN SHEPHERD'S BUSH ❤️
 📍 Serving Shepherd's Bush aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-04.jpg,Shepherd's Bush,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-04.jpg,Shepherd's Bush,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ 6 DOOR WARDROBE AVAILABLE IN EAST HAM ❤️
 🏡 Grand 6 door wardrobe, ab East Ham mein bhi mil raha hai.
 ❤️ Sab se zyada storage chahiye to yehi best hai
@@ -148,7 +148,7 @@ Royal Wardrobes UK,"✨ 6 DOOR WARDROBE AVAILABLE IN EAST HAM ❤️
 📍 Serving East Ham aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-05.jpg,East Ham,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-05.jpg,East Ham,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ SLIDING DOOR WARDROBE AVAILABLE IN BARKING ❤️
 🏡 Modern sliding door wardrobe, ab Barking mein bhi mil raha hai.
 ❤️ Darwaza khulne ki jagah nahi chahiye, chhote kamre ke liye best
@@ -158,7 +158,7 @@ Royal Wardrobes UK,"✨ SLIDING DOOR WARDROBE AVAILABLE IN BARKING ❤️
 📍 Serving Barking aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-06.jpg,Barking,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-06.jpg,Barking,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ MIRRORED WARDROBE AVAILABLE IN ROMFORD ❤️
 🏡 Mirrored wardrobe with full length mirror, ab Romford mein bhi mil raha hai.
 ❤️ Tayyar hone ke liye alag mirror ki zaroorat nahi
@@ -168,7 +168,7 @@ Royal Wardrobes UK,"✨ MIRRORED WARDROBE AVAILABLE IN ROMFORD ❤️
 📍 Serving Romford aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-07.jpg,Romford,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-07.jpg,Romford,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ SLIDING WARDROBE WITH MIRROR AVAILABLE IN GREENWICH ❤️
 🏡 Sliding wardrobe with mirror panels, ab Greenwich mein bhi mil raha hai.
 ❤️ Jagah bhi bache, mirror bhi mil jaye
@@ -178,7 +178,7 @@ Royal Wardrobes UK,"✨ SLIDING WARDROBE WITH MIRROR AVAILABLE IN GREENWICH ❤�
 📍 Serving Greenwich aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-08.jpg,Greenwich,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-08.jpg,Greenwich,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ HINGED DOOR WARDROBE AVAILABLE IN LEWISHAM ❤️
 🏡 Classic hinged door wardrobe, ab Lewisham mein bhi mil raha hai.
 ❤️ Saare darwazay ek saath khol kar sab nazar aata hai
@@ -188,7 +188,7 @@ Royal Wardrobes UK,"✨ HINGED DOOR WARDROBE AVAILABLE IN LEWISHAM ❤️
 📍 Serving Lewisham aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-09.jpg,Lewisham,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-09.jpg,Lewisham,,,yes,+44 7529 661726,20
 Royal Wardrobes UK,"✨ WARDROBE WITH DRAWERS AVAILABLE IN SHOREDITCH ❤️
 🏡 Wardrobe with built in drawers, ab Shoreditch mein bhi mil raha hai.
 ❤️ Chhoti cheezon ke liye alag drawers
@@ -198,7 +198,7 @@ Royal Wardrobes UK,"✨ WARDROBE WITH DRAWERS AVAILABLE IN SHOREDITCH ❤️
 📍 Serving Shoreditch aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-10.jpg,Shoreditch,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-10.jpg,Shoreditch,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ RECLINER SOFA AVAILABLE IN WHITECHAPEL ❤️
 ✨ Relaxing recliner sofa, ab Whitechapel mein bhi dastiyab hai.
 ❤️ Pair phaila kar araam karne ke liye best
@@ -208,7 +208,7 @@ Royal Sofas London,"🛋️ RECLINER SOFA AVAILABLE IN WHITECHAPEL ❤️
 📍 Serving Whitechapel aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-11.jpg,Whitechapel,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-11.jpg,Whitechapel,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ VELVET SOFA AVAILABLE IN TOOTING ❤️
 ✨ Elegant velvet sofa in rich colour, ab Tooting mein bhi dastiyab hai.
 ❤️ Living room ko premium aur royal look dein
@@ -218,7 +218,7 @@ Royal Sofas London,"🛋️ VELVET SOFA AVAILABLE IN TOOTING ❤️
 📍 Serving Tooting aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-12.jpg,Tooting,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-12.jpg,Tooting,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ CHENILLE SOFA AVAILABLE IN ACTON ❤️
 ✨ Soft chenille fabric sofa, ab Acton mein bhi dastiyab hai.
 ❤️ Naram aur garam fabric, sardiyon ke liye perfect
@@ -228,7 +228,7 @@ Royal Sofas London,"🛋️ CHENILLE SOFA AVAILABLE IN ACTON ❤️
 📍 Serving Acton aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-13.jpg,Acton,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-13.jpg,Acton,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ JUMBO CORD SOFA AVAILABLE IN KILBURN ❤️
 ✨ Full jumbo cord sofa set, ab Kilburn mein bhi dastiyab hai.
 ❤️ Gehri cord lines ke saath modern look
@@ -238,7 +238,7 @@ Royal Sofas London,"🛋️ JUMBO CORD SOFA AVAILABLE IN KILBURN ❤️
 📍 Serving Kilburn aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-14.jpg,Kilburn,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-14.jpg,Kilburn,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ SCATTER BACK SOFA AVAILABLE IN FINSBURY PARK ❤️
 ✨ Scatter back sofa with colourful cushions, ab Finsbury Park mein bhi dastiyab hai.
 ❤️ Cushions badal kar look asani se change karein
@@ -248,7 +248,7 @@ Royal Sofas London,"🛋️ SCATTER BACK SOFA AVAILABLE IN FINSBURY PARK ❤️
 📍 Serving Finsbury Park aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-15.jpg,Finsbury Park,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-15.jpg,Finsbury Park,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ FULL BACK SOFA AVAILABLE IN DALSTON ❤️
 ✨ Full back sofa with firm support, ab Dalston mein bhi dastiyab hai.
 ❤️ Kamar ko pura sahara, lambay waqt baithne ke liye best
@@ -258,7 +258,7 @@ Royal Sofas London,"🛋️ FULL BACK SOFA AVAILABLE IN DALSTON ❤️
 📍 Serving Dalston aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-16.jpg,Dalston,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-16.jpg,Dalston,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ L SHAPE SOFA AVAILABLE IN WALTHAMSTOW ❤️
 ✨ L shape sofa with chaise end, ab Walthamstow mein bhi dastiyab hai.
 ❤️ Pair phailane ki jagah ke saath zyada seating
@@ -268,7 +268,7 @@ Royal Sofas London,"🛋️ L SHAPE SOFA AVAILABLE IN WALTHAMSTOW ❤️
 📍 Serving Walthamstow aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-17.jpg,Walthamstow,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-17.jpg,Walthamstow,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ CHAISE SOFA AVAILABLE IN CITY OF LONDON ❤️
 ✨ Chaise lounge style sofa, ab City of London mein bhi dastiyab hai.
 ❤️ Lait kar araam karne walon ke liye khaas
@@ -278,7 +278,7 @@ Royal Sofas London,"🛋️ CHAISE SOFA AVAILABLE IN CITY OF LONDON ❤️
 📍 Serving City of London aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-18.jpg,City of London,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-18.jpg,City of London,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ FABRIC SOFA SET AVAILABLE IN HAMMERSMITH ❤️
 ✨ Everyday fabric sofa set in neutral tone, ab Hammersmith mein bhi dastiyab hai.
 ❤️ Har rang ki deewaron ke saath match ho jata hai
@@ -288,7 +288,7 @@ Royal Sofas London,"🛋️ FABRIC SOFA SET AVAILABLE IN HAMMERSMITH ❤️
 📍 Serving Hammersmith aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-19.jpg,Hammersmith,,,+44 7529 661726,20
+#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",sofa-19.jpg,Hammersmith,,,yes,+44 7529 661726,20
 Royal Sofas London,"🛋️ LEATHER LOOK SOFA AVAILABLE IN EALING ❤️
 ✨ Smart leather look sofa, ab Ealing mein bhi dastiyab hai.
 ❤️ Saaf karna asaan, look bilkul premium
@@ -298,7 +298,7 @@ Royal Sofas London,"🛋️ LEATHER LOOK SOFA AVAILABLE IN EALING ❤️
 📍 Serving Ealing aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-20.jpg,Ealing,,,+44 7529 661726,20
+#HomeFurniture #LondonFurniture #COD #FreeDelivery",sofa-20.jpg,Ealing,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ CORNER WARDROBE AVAILABLE IN CROYDON ❤️
 🏡 Corner wardrobe for unused space, ab Croydon mein bhi mil raha hai.
 ❤️ Kamre ka kona bhi kaam aa jayega
@@ -308,7 +308,7 @@ Royal Wardrobes London,"✨ CORNER WARDROBE AVAILABLE IN CROYDON ❤️
 📍 Serving Croydon aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-11.jpg,Croydon,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-11.jpg,Croydon,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ WHITE GLOSS WARDROBE AVAILABLE IN WIMBLEDON ❤️
 🏡 White gloss wardrobe with shiny finish, ab Wimbledon mein bhi mil raha hai.
 ❤️ Kamra roshan aur saaf lagta hai
@@ -318,7 +318,7 @@ Royal Wardrobes London,"✨ WHITE GLOSS WARDROBE AVAILABLE IN WIMBLEDON ❤️
 📍 Serving Wimbledon aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-12.jpg,Wimbledon,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-12.jpg,Wimbledon,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ GREY WARDROBE AVAILABLE IN RICHMOND ❤️
 🏡 Stylish grey wardrobe, ab Richmond mein bhi mil raha hai.
 ❤️ Aaj kal ka sab se pasandeeda rang
@@ -328,7 +328,7 @@ Royal Wardrobes London,"✨ GREY WARDROBE AVAILABLE IN RICHMOND ❤️
 📍 Serving Richmond aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-13.jpg,Richmond,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-13.jpg,Richmond,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ OAK EFFECT WARDROBE AVAILABLE IN PUTNEY ❤️
 🏡 Oak effect wooden wardrobe, ab Putney mein bhi mil raha hai.
 ❤️ Lakri jaisi garam feel, mazboot finish
@@ -338,7 +338,7 @@ Royal Wardrobes London,"✨ OAK EFFECT WARDROBE AVAILABLE IN PUTNEY ❤️
 📍 Serving Putney aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-14.jpg,Putney,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-14.jpg,Putney,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ WALNUT WARDROBE AVAILABLE IN FULHAM ❤️
 🏡 Rich walnut colour wardrobe, ab Fulham mein bhi mil raha hai.
 ❤️ Gehra rang, premium look
@@ -348,7 +348,7 @@ Royal Wardrobes London,"✨ WALNUT WARDROBE AVAILABLE IN FULHAM ❤️
 📍 Serving Fulham aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-15.jpg,Fulham,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-15.jpg,Fulham,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ BLACK WARDROBE AVAILABLE IN STOKE NEWINGTON ❤️
 🏡 Bold black wardrobe, ab Stoke Newington mein bhi mil raha hai.
 ❤️ Modern aur stylish pasand walon ke liye
@@ -358,7 +358,7 @@ Royal Wardrobes London,"✨ BLACK WARDROBE AVAILABLE IN STOKE NEWINGTON ❤️
 📍 Serving Stoke Newington aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-16.jpg,Stoke Newington,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-16.jpg,Stoke Newington,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ WARDROBE WITH LIGHTS AVAILABLE IN WOOD GREEN ❤️
 🏡 Wardrobe with built in lights, ab Wood Green mein bhi mil raha hai.
 ❤️ Andar ki roshni se kapre asani se milte hain
@@ -368,7 +368,7 @@ Royal Wardrobes London,"✨ WARDROBE WITH LIGHTS AVAILABLE IN WOOD GREEN ❤️
 📍 Serving Wood Green aur aas paas ke tamam areas
 ❤️ Quality aur araam dono ek saath
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-17.jpg,Wood Green,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-17.jpg,Wood Green,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ FULL MIRROR WARDROBE AVAILABLE IN HARROW ❤️
 🏡 Full mirror front wardrobe, ab Harrow mein bhi mil raha hai.
 ❤️ Poora darwaza mirror, kamra dugna bara lage
@@ -378,7 +378,7 @@ Royal Wardrobes London,"✨ FULL MIRROR WARDROBE AVAILABLE IN HARROW ❤️
 📍 Serving Harrow aur aas paas ke tamam areas
 ✨ Limited stock hai, jaldi rabta karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-18.jpg,Harrow,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-18.jpg,Harrow,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ 3 DOOR MIRROR WARDROBE AVAILABLE IN ENFIELD ❤️
 🏡 3 door wardrobe with centre mirror, ab Enfield mein bhi mil raha hai.
 ❤️ Storage bhi, mirror bhi, ek saath
@@ -388,7 +388,7 @@ Royal Wardrobes London,"✨ 3 DOOR MIRROR WARDROBE AVAILABLE IN ENFIELD ❤️
 📍 Serving Enfield aur aas paas ke tamam areas
 🏡 Ghar baithe order karein, baqi hum sambhal lenge
 📲 Call / WhatsApp +44 7529 661726
-#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-19.jpg,Enfield,,,+44 7529 661726,20
+#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",wardrobe-19.jpg,Enfield,,,yes,+44 7529 661726,20
 Royal Wardrobes London,"✨ 2 DOOR SLIDING WARDROBE AVAILABLE IN KENSINGTON ❤️
 🏡 2 door sliding wardrobe, ab Kensington mein bhi mil raha hai.
 ❤️ Chhote bedroom ke liye jagah bachane wala design
@@ -398,4 +398,4 @@ Royal Wardrobes London,"✨ 2 DOOR SLIDING WARDROBE AVAILABLE IN KENSINGTON ❤�
 📍 Serving Kensington aur aas paas ke tamam areas
 🏡 Apne ghar ko naya look dein, aaj hi order karein
 📲 Call / WhatsApp +44 7529 661726
-#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-20.jpg,Kensington,,,+44 7529 661726,20
+#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",wardrobe-20.jpg,Kensington,,,yes,+44 7529 661726,20

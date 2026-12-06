@@ -18,7 +18,7 @@ const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "p
 
 const HEADERS = [
   "page_name", "caption", "image_files", "location",
-  "place_id", "cta", "phone", "gap_seconds",
+  "place_id", "cta", "auto_comment", "phone", "gap_seconds",
 ];
 const PHONE = "+44 7529 661726";
 
@@ -158,8 +158,9 @@ PAGES.forEach((page, p) => {
     const caption = page.kind === "sofa" ? sofaCaption(n, area) : wardrobeCaption(n, area);
     const image = `${page.kind}-${String(n + 1).padStart(2, "0")}.jpg`;
     // place_id khaali = Settings wali saved Place ID lagegi.
-    // cta khaali = har post par Get Messages khud lag jayega.
-    ROWS.push([page.name, caption, image, area, "", "", PHONE, 20]);
+    // cta khaali rehta hai (button API se nahi lagta); auto_comment yes =
+    // har post par pehla comment m.me + WhatsApp link ke saath khud lagega.
+    ROWS.push([page.name, caption, image, area, "", "", "yes", PHONE, 20]);
   }
 });
 
@@ -182,7 +183,8 @@ const GUIDE = [
   ["image_files", "Us post ki image ka exact naam. Maslan: sofa-01.jpg. Har row ki image alag rakhein. Ek post mein 2-3 images chahiye hon to comma se naam likhein: sofa-01.jpg, sofa-02.jpg. Ye naam ZIP wali images ya Media Library wali images se bilkul match honay chahiye."],
   ["location", "Us post ka ek area. Maslan: Camden Town. Har row mein alag area likhein."],
   ["place_id", "Location TAG ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location ki Place ID lagegi. ID software mein Settings -> Saved locations mein Search Place ID se mil jayegi."],
-  ["cta", "Post ke neeche wala button. Khaali chhoda to har post par Get Messages khud lag jayega. none, whatsapp ya call bhi likh sakte hain."],
+  ["cta", "none rakhein. Get Messages button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota."],
+  ["auto_comment", "yes ya khaali = post publish hote hi pehla comment khud lagega: Message karein m.me link ke saath, phone diya ho to WhatsApp link bhi. no = comment nahi lagega."],
   ["phone", "Call / WhatsApp number. Maslan: +44 7529 661726"],
   ["gap_seconds", "Ek Page ki do posts ke darmiyan gap seconds mein. 20 matlab 20 second, 60 matlab 1 minute."],
   ["", ""],
@@ -220,8 +222,8 @@ for (const row of ROWS) ws.addRow(row);
 ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
 ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1877F2" } };
 ws.views = [{ state: "frozen", ySplit: 1 }];
-ws.autoFilter = { from: "A1", to: `H${ROWS.length + 1}` };
-[24, 70, 22, 22, 16, 10, 18, 13].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+ws.autoFilter = { from: "A1", to: `I${ROWS.length + 1}` };
+[24, 70, 22, 22, 16, 10, 14, 18, 13].forEach((w, i) => (ws.getColumn(i + 1).width = w));
 for (let r = 2; r <= ROWS.length + 1; r++) {
   ws.getRow(r).height = 150;
   ws.getRow(r).alignment = { vertical: "top", wrapText: true };

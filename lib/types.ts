@@ -81,6 +81,7 @@ export interface Batch {
   status: BatchStatus;
   gapSeconds: number;
   cta: CtaType;
+  autoComment?: boolean; // first comment with m.me/WhatsApp links (default ON)
   scheduledFor: string | null;
   total: number;
 }
@@ -97,6 +98,11 @@ export interface PostVerification {
   ctaAttached: string | null; // call_to_action type Facebook reports
   checkedAt: string;
   error: string | null; // readback failure; never fails the post itself
+  // Auto first comment (m.me + WhatsApp links): the per-post message entry
+  // that actually works via API, since the MESSAGE_PAGE button is rejected.
+  commentRequested?: boolean;
+  commentId?: string | null; // Facebook comment ID when it posted
+  commentError?: string | null; // comment failure; post stays done
 }
 
 export interface Job {
@@ -111,6 +117,7 @@ export interface Job {
   placeId: string;
   cta: CtaType;
   whatsapp: string;
+  autoComment?: boolean; // undefined = ON (jobs created before this feature)
   runAfter: string; // ISO; queue will not run before this (schedule + gap spacing)
   status: JobStatus;
   attempts: number;

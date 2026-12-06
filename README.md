@@ -71,12 +71,15 @@ in with your main Facebook ID (the one that owns/manages the Pages):
    Dashboard → **Customize** the **Manage everything on your Page** use
    case → **Permissions and features** → **Add**
    `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
-   `pages_messaging` (required for the Get Messages button), and
+   `pages_messaging`, `pages_manage_engagement` (required for the auto
+   first comment with m.me/WhatsApp links on every post — the per-post
+   message entry that works via API, since the Get Messages button is
+   rejected and the Page action button does not show on feed posts), and
    `business_management` (for Pages inside a business portfolio)
    until all show as Added / Ready for testing. Development mode + Tester
    roles need no App Review. **Already-connected IDs must Reconnect once**
-   after adding `pages_messaging`, or their old token cannot add the
-   button.
+   after adding `pages_manage_engagement`, or their old token cannot post
+   the message comment.
 6. Left menu: **App settings → Basic**. You will see **App ID** and
    **App Secret** (click **Show** for the secret). These are your keys.
    Never paste the App Secret in chat, WhatsApp, or GitHub.
@@ -93,7 +96,7 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 9. Also set `ENCRYPTION_KEY` in `.env.local` before connecting real IDs
    (generation command above), then restart `npm run dev`.
 10. Go to **Facebook Accounts → Connect Facebook ID** → log in with the first
-   ID → allow all the Page permissions (incl. `pages_messaging`). Its Pages appear automatically.
+   ID → allow all the Page permissions (incl. `pages_manage_engagement`). Its Pages appear automatically.
    Repeat per ID — log out of Facebook between IDs, or use a
    private/incognito window, so the correct ID connects each time.
 11. First test: upload 1 image, create a batch of **1 post on 1 Page** with
@@ -165,13 +168,17 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   "Camden Town" cannot be tagged via the API; the name is used in captions via
   `{location}`, and the Place ID (saved per location in Settings) is sent as
   the `place` parameter. Verify each Place ID with one test post first.
-- **CTA button is not guaranteed.** "Get messages / WhatsApp / Call" buttons
-  are a composer/Business Suite feature; the Graph API may reject
-  `call_to_action` on organic posts. When selected, the app tries it; if
-  Facebook rejects it, the post is retried once **without** the button and a
-  clear warning is saved on the job and in History — never silently dropped.
-  Test one post per CTA type before a big batch. The WhatsApp number in the
-  caption remains the reliable contact path.
+- **CTA button does not attach via API.** "Get messages / WhatsApp / Call"
+  buttons are a composer/Business Suite feature; the Graph API rejects
+  `call_to_action` on organic posts, and the Page action button does not
+  show on feed posts. The working per-post message entry is the **auto
+  first comment** (default ON): right after publishing, the app comments
+  "📲 Message karein: https://m.me/{pageId} · WhatsApp: https://wa.me/{digits}"
+  (WhatsApp part only when a phone is set). It needs
+  `pages_manage_engagement` — add it in the Meta app and Reconnect each ID
+  once. Create Batch checkbox "Har post par message comment lagao", import
+  column `auto_comment` (blank = yes, `no` = off). Comment failure is a
+  History warning only; the post stays done.
 - **Tokens expire.** Long-lived user tokens last ~60 days; Page tokens derived
   from them last longer but die on password change, permission removal, or a
   Facebook checkpoint. The account then shows "needs reconnect" and its queued
@@ -287,14 +294,18 @@ uploads/        uploaded images (gitignored)
 - This MVP has no login screen of its own: run it locally or behind your own
   authenticated reverse proxy/VPN. Do not expose it publicly as-is.
 
-## Post format: "Page is at <Place>" + Send message button
+## Post format: "Page is at <Place>" + message comment
 
 Har post ke baad software Facebook se post wapas parh kar Queue/History mein
 verification line dikhata hai, maslan:
-`Location: Bradford United Kindom ✓ · Button: Send message ✓`
+`Location: Bradford United Kindom ✓ · Button: nahi laga ✗ · Message comment: lag gaya ✓`
 
 Ye format lane ke liye:
-1. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
+1. Send message button Facebook API se post par nahi lagta, aur Page ka
+   action button feed post par show nahi hota. Is liye har post par pehla
+   comment khud lagta hai: 📲 Message karein m.me link ke saath, phone set
+   ho to WhatsApp link bhi. Meta app mein `pages_manage_engagement` Add
+   karke har ID ek dafa Reconnect karein.
 2. Location worldwide ho sakti hai: naam likhte hi suggestions aayengi
    (saved locations + built-in list + map). **Tag ready** wali select
    karein to Place ID khud bhar jayegi. Map wali se sirf naam bharta hai,
@@ -302,9 +313,9 @@ Ye format lane ke liye:
    dein, phir woh har jagah suggestion mein aayegi. Excel mein wahi ID
    `place_id` column mein likhein, ya location naam saved/directory se
    exact match rakhein.
-3. CTA: `none` rakhein (API par button nahi lagta, Page button use karein).
+3. CTA: `none` rakhein, aur message comment ON rakhein (Create Batch checkbox / sheet mein `auto_comment` yes ya khaali).
 4. Pehle sirf **1 post test** karein aur History mein verification line check
-   karein. Location ✓ aaye to batch chalayein.
+   karein. Location ✓ aur Message comment ✓ aaye to batch chalayein.
 - **Location sirf naam se:** sheet/settings mein sirf naam likhein (maslan
   London, Dubai ya Karachi), `place_id` khaali chhor dein. Software publish
   ke waqt pehle saved locations, phir built-in worldwide directory se Place

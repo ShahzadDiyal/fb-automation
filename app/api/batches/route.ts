@@ -16,6 +16,7 @@ interface IncomingPost {
   whatsapp?: string;
   /** Optional per-post overrides (bulk import). Fall back to batch values. */
   cta?: CtaType;
+  autoComment?: boolean; // per-post override (import auto_comment column)
   runAfter?: string; // ISO; exact slot computed by the import preview
 }
 
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
     gapSeconds?: number;
     gapMinutes?: number; // legacy clients
     cta?: CtaType;
+    autoComment?: boolean; // default ON
     scheduledFor?: string | null;
   };
   const posts = Array.isArray(body.posts) ? body.posts : [];
@@ -133,6 +135,7 @@ export async function POST(req: NextRequest) {
       placeId: post.placeId ?? page.defaults.placeId ?? "",
       cta: post.cta ?? cta,
       whatsapp: post.whatsapp ?? page.defaults.whatsapp ?? "",
+      autoComment: post.autoComment ?? body.autoComment ?? true,
       runAfter,
       status: "pending",
       attempts: 0,
@@ -154,6 +157,7 @@ export async function POST(req: NextRequest) {
       status: "ready",
       gapSeconds,
       cta,
+      autoComment: body.autoComment ?? true,
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
     });

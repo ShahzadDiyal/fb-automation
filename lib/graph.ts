@@ -18,6 +18,9 @@ import type { CtaType, Job, MediaItem } from "./types";
  *   selected, images are uploaded unpublished and attached to a feed post.
  *   If Graph still rejects the button, retry once without it and surface a
  *   clear warning on the job.
+ * - Per-post message entry that DOES work: an auto first comment with
+ *   https://m.me/{pageId} (+ WhatsApp link) via POST /{post}/comments,
+ *   which needs pages_manage_engagement on the token.
  */
 
 export interface MetaConfig {
@@ -496,6 +499,36 @@ export async function publishJob(
   }
 
   return { postId, warning };
+}
+
+/* ---------------- Auto first comment (message entry) ---------------- */
+
+/** Comment text: Messenger link always, WhatsApp link only if phone set. */
+export function messageCommentText(pageId: string, whatsapp: string): string {
+  const digits = whatsapp.replace(/[^\d]/g, "");
+  let text = `📲 Message karein: https://m.me/${pageId}`;
+  if (digits) text += `  ·  WhatsApp: https://wa.me/${digits}`;
+  return text;
+}
+
+/**
+ * Post the auto first comment on a published post. Needs
+ * pages_manage_engagement. Callers treat failure as a warning only:
+ * the post itself stays done.
+ */
+export async function postFirstComment(
+  postId: string,
+  pageToken: string,
+  message: string
+): Promise<string> {
+  const form = new FormData();
+  form.append("message", message);
+  form.append("access_token", pageToken);
+  const json = await graphFetch(
+    `https://graph.facebook.com/${metaConfig().graphVersion}/${encodeURIComponent(postId)}/comments`,
+    { method: "POST", body: form }
+  );
+  return String(json.id ?? "");
 }
 
 /* ---------------- Post-publish verification ---------------- */

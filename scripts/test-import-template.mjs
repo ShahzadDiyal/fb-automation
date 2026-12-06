@@ -75,6 +75,7 @@ for (const [label, rows] of [
   const locations = new Set(posts.map((p) => p.locationName));
   check(`${label}: 40 unique locations`, locations.size === 40, [...locations].slice(0, 3).join(", "));
   check(`${label}: cta sab message (Get Messages)`, posts.every((p) => p.cta === "message"));
+  check(`${label}: auto_comment sab yes`, posts.every((p) => p.autoComment === true));
   check(`${label}: phone sab par hai`, posts.every((p) => p.whatsapp === "+44 7529 661726"));
   // Gap: ek Page ki posts 20 second ke gap par hain.
   const first = posts.filter((p) => p.pageId === "111").map((p) => Date.parse(p.runAfter)).sort((a, b) => a - b);

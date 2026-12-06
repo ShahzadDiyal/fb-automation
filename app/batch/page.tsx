@@ -49,6 +49,9 @@ export default function BatchPage() {
   const [template, setTemplate] = useState("");
   const [rotateTemplates, setRotateTemplates] = useState(false);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
+  // Auto first comment with m.me/WhatsApp links: the per-post message
+  // entry that works via API. Default ON.
+  const [autoComment, setAutoComment] = useState(true);
   // Main batch location: type a name, pick from live Facebook suggestions.
   const [batchLocation, setBatchLocation] = useState<LocationValue>({ name: "", placeId: "" });
   // "Sab posts par yehi location lagao": one location for the whole batch.
@@ -222,6 +225,7 @@ export default function BatchPage() {
           })),
           gapSeconds,
           cta,
+          autoComment,
           scheduledFor:
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
         }),
@@ -310,8 +314,24 @@ export default function BatchPage() {
               <option value="call">Call now (API par button nahi lagta, Page button use karein)</option>
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
+              Send message button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Is liye neeche wala message comment use karein.
             </p>
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#1877f2]"
+                checked={autoComment}
+                onChange={(e) => setAutoComment(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">Har post par message comment lagao</span>
+                <span className="block text-xs text-slate-500">
+                  Post publish hote hi pehla comment khud lag jayega: 📲 Message karein
+                  m.me link ke saath, aur Page ka WhatsApp number set ho to WhatsApp link
+                  bhi. Customer usi comment se seedha message karega.
+                </span>
+              </span>
+            </label>
           </div>
           <GapSelector
             label="Gap between posts per Page (seconds)"

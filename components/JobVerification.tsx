@@ -3,6 +3,9 @@ export interface VerificationRow {
   ctaAttached: string | null;
   checkedAt: string;
   error: string | null;
+  commentRequested?: boolean;
+  commentId?: string | null;
+  commentError?: string | null;
 }
 
 const CTA_LABEL: Record<string, string> = {
@@ -13,8 +16,9 @@ const CTA_LABEL: Record<string, string> = {
 
 /**
  * One-line proof under a finished post, e.g.
- * "Location: Bradford United Kindom ✓ · Button: Send message ✓"
- * read back from Facebook after publishing.
+ * "Location: Bradford United Kindom ✓ · Button: nahi laga ✗ · Message comment ✓"
+ * read back from Facebook after publishing. The auto first comment
+ * (m.me + WhatsApp links) is the per-post message entry that works via API.
  */
 export default function JobVerification({
   verification,
@@ -22,10 +26,21 @@ export default function JobVerification({
   verification?: VerificationRow | null;
 }) {
   if (!verification) return null;
+  const comment = verification.commentRequested ? (
+    <>
+      {" "}· Message comment:{" "}
+      {verification.commentId ? (
+        <span className="font-medium text-emerald-700">lag gaya ✓</span>
+      ) : (
+        <span className="text-amber-700">nahi laga ✗</span>
+      )}
+    </>
+  ) : null;
   if (verification.error) {
     return (
       <p className="max-w-sm text-xs text-amber-700">
         Location/button verify nahi ho saka (post publish ho gayi hai).
+        {comment}
       </p>
     );
   }
@@ -47,6 +62,7 @@ export default function JobVerification({
       ) : (
         <span className="text-amber-700">nahi laga ✗</span>
       )}
+      {comment}
     </p>
   );
 }

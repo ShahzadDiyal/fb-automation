@@ -1,5 +1,12 @@
 import { decrypt } from "./crypto";
-import { GraphError, publishJob, resolvePlace, verifyPost } from "./graph";
+import {
+  GraphError,
+  messageCommentText,
+  postFirstComment,
+  publishJob,
+  resolvePlace,
+  verifyPost,
+} from "./graph";
 import { findDirectoryPlace } from "./locations";
 import { addLog, readStore, updateStore } from "./store";
 import type { BatchStatus, Job, Store } from "./types";
@@ -196,6 +203,25 @@ async function runJob(jobId: string) {
 
     const result = await publishJob(claimed, pageToken, mediaItems);
 
+    // Auto first comment: per-post message entry that works via API
+    // (m.me + WhatsApp links), since the MESSAGE_PAGE button is rejected
+    // and the Page action button does not show on feed posts.
+    // Default ON; failure is a warning only, the post stays done.
+    const commentRequested = claimed.autoComment !== false;
+    let commentId: string | null = null;
+    let commentError: string | null = null;
+    if (commentRequested) {
+      try {
+        commentId = await postFirstComment(
+          result.postId,
+          pageToken,
+          messageCommentText(claimed.pageId, claimed.whatsapp)
+        );
+      } catch (e) {
+        commentError = e instanceof Error ? e.message : String(e);
+      }
+    }
+
     // Read the post back: prove location tag + button attached. A readback
     // failure never fails the post; it is stored and shown as a warning.
     const verification: NonNullable<Job["verification"]> = {
@@ -203,6 +229,9 @@ async function runJob(jobId: string) {
       ctaAttached: null,
       checkedAt: new Date().toISOString(),
       error: null,
+      commentRequested,
+      commentId,
+      commentError,
     };
     try {
       const checked = await verifyPost(result.postId, pageToken);
@@ -212,6 +241,13 @@ async function runJob(jobId: string) {
       verification.error = e instanceof Error ? e.message : String(e);
     }
     const warnings = [resolveWarning, result.warning].filter(Boolean) as string[];
+    if (commentRequested && commentError) {
+      warnings.push(
+        "Post publish ho gayi, lekin message comment nahi laga " +
+          `(${commentError}). Meta app mein pages_manage_engagement Add karke ` +
+          "ID Reconnect karein, phir agli posts par comment lag jayega."
+      );
+    }
     if (verification.error) {
       warnings.push(
         `Post publish ho gayi, lekin Facebook se location/button verify nahi ho saka: ${verification.error}`
@@ -231,7 +267,10 @@ async function runJob(jobId: string) {
     const finalWarning = warnings.length ? warnings.join(" ") : null;
     const verifyLine = verification.error
       ? "verify failed"
-      : `Location: ${verification.locationAttached ?? "none"} · Button: ${verification.ctaAttached ?? "none"}`;
+      : `Location: ${verification.locationAttached ?? "none"} · Button: ${verification.ctaAttached ?? "none"}` +
+        (commentRequested
+          ? ` · Comment: ${commentId ? "lag gaya" : "nahi laga"}`
+          : " · Comment: off");
 
     await updateStore((s) => {
       const job = s.jobs.find((j) => j.id === jobId);
