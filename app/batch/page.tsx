@@ -421,9 +421,10 @@ export default function BatchPage() {
               <span>
                 <span className="font-medium">Har post par message comment lagao</span>
                 <span className="block text-xs text-slate-500">
-                  Post publish hote hi pehla comment khud lag jayega: 📲 Message karein
-                  m.me link ke saath, aur Page ka WhatsApp number set ho to WhatsApp link
-                  bhi. Customer usi comment se seedha message karega.
+                  Post publish hote hi pehla comment khud lag jayega: 🛋️ Pasand aaya? Abhi order
+                  karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp:
+                  wa.me/447529661726 aur Messenger link ke saath. Number set kiya ho to
+                  wohi number use hoga, warna yehi default number lagega.
                 </span>
               </span>
             </label>

@@ -21,7 +21,7 @@ const COLUMNS: [string, string][] = [
   ["location", "Us post ka ek area (Camden Town). Har row mein alag area likhein"],
   ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
   ["cta", "none rakhein. Get Messages/WhatsApp/Call button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Message ke liye auto_comment use karein."],
-  ["auto_comment", "yes (ya khaali) = post publish hote hi pehla comment khud lagega: 📲 Message karein m.me link ke saath, phone diya ho to WhatsApp link bhi. no = comment nahi lagega"],
+  ["auto_comment", "yes (ya khaali) = post publish hote hi pehla comment khud lagega: 🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp wa.me link (phone diya ho to wohi number, warna default 447529661726) aur Messenger link ke saath. no = comment nahi lagega"],
   ["phone", "Call / WhatsApp number"],
   ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
   ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],

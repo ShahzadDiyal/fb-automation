@@ -37,7 +37,7 @@ Royal Sofas London, Royal Wardrobes London) x 10 posts.
 - Har row ka location alag London micro-area hai (Camden Town, Brixton,
   Peckham, Stratford waghera).
 - `cta` `none` hai. Send message button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota.
-- `auto_comment` `yes` hai: har post publish hote hi pehla comment khud lagega, 📲 Message karein m.me link ke saath aur phone diya ho to WhatsApp link bhi. Customer usi comment se seedha message karega. Is ke liye Meta app mein `pages_manage_engagement` Add karke ID Reconnect karein (SETUP-KEYS dekhein).
+- `auto_comment` `yes` hai: har post publish hote hi pehla comment khud lagega, 🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp wa.me link (phone diya ho to wohi number, warna default 447529661726) aur Messenger link ke saath. Customer usi comment se seedha message karega. Is ke liye Meta app mein `pages_manage_engagement` Add karke ID Reconnect karein (SETUP-KEYS dekhein).
 - `gap_seconds` 20 hai, matlab ek Page ki har post 20 second ke gap se jayegi.
 
 Aap ko sirf captions apni marzi se badalne hain (ya yehi rehne dein), images

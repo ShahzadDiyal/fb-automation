@@ -503,12 +503,21 @@ export async function publishJob(
 
 /* ---------------- Auto first comment (message entry) ---------------- */
 
-/** Comment text: Messenger link always, WhatsApp link only if phone set. */
+/** Default WhatsApp number (+44 7529 661726) jab koi phone set na ho. */
+export const DEFAULT_WHATSAPP_DIGITS = "447529661726";
+
+/**
+ * Comment text: attractive short message + WhatsApp link hamesha
+ * (batch/import/Page default ka number, warna default +44 7529 661726)
+ * + Messenger link.
+ */
 export function messageCommentText(pageId: string, whatsapp: string): string {
-  const digits = whatsapp.replace(/[^\d]/g, "");
-  let text = `📲 Message karein: https://m.me/${pageId}`;
-  if (digits) text += `  ·  WhatsApp: https://wa.me/${digits}`;
-  return text;
+  const digits = whatsapp.replace(/[^\d]/g, "") || DEFAULT_WHATSAPP_DIGITS;
+  return (
+    `🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery, ` +
+    `pehle check karein phir pay karein! ` +
+    `📲 WhatsApp: https://wa.me/${digits} · Messenger: https://m.me/${pageId}`
+  );
 }
 
 /**

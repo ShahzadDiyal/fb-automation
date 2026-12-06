@@ -183,7 +183,7 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   `call_to_action` on organic posts, and the Page action button does not
   show on feed posts. The working per-post message entry is the **auto
   first comment** (default ON): right after publishing, the app comments
-  "📲 Message karein: https://m.me/{pageId} · WhatsApp: https://wa.me/{digits}"
+  "🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery, pehle check karein phir pay karein! 📲 WhatsApp: https://wa.me/{digits} · Messenger: https://m.me/{pageId}" (digits = set kiya hua number, warna default 447529661726)
   (WhatsApp part only when a phone is set). It needs
   `pages_manage_engagement` — add it in the Meta app and Reconnect each ID
   once. Create Batch checkbox "Har post par message comment lagao", import
@@ -313,8 +313,9 @@ verification line dikhata hai, maslan:
 Ye format lane ke liye:
 1. Send message button Facebook API se post par nahi lagta, aur Page ka
    action button feed post par show nahi hota. Is liye har post par pehla
-   comment khud lagta hai: 📲 Message karein m.me link ke saath, phone set
-   ho to WhatsApp link bhi. Meta app mein `pages_manage_engagement` Add
+   comment khud lagta hai: 🛋️ Pasand aaya? Abhi order karein, Free UK
+   Delivery + Cash on Delivery! 📲 WhatsApp wa.me link (phone set ho to
+   wohi number, warna default 447529661726) aur Messenger link ke saath. Meta app mein `pages_manage_engagement` Add
    karke har ID ek dafa Reconnect karein.
 2. Location worldwide ho sakti hai: naam likhte hi suggestions aayengi
    (saved locations + built-in list + map). **Tag ready** wali select
