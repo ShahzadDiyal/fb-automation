@@ -294,8 +294,7 @@ verification line dikhata hai, maslan:
 `Location: Bradford United Kindom ✓ · Button: Send message ✓`
 
 Ye format lane ke liye:
-1. Meta app mein Messenger use case se `pages_messaging` **Add** karein
-   (Ready for testing), phir software mein ID **Reconnect** karein.
+1. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
 2. Location worldwide ho sakti hai: naam likhte hi suggestions aayengi
    (saved locations + built-in list + map). **Tag ready** wali select
    karein to Place ID khud bhar jayegi. Map wali se sirf naam bharta hai,
@@ -303,10 +302,9 @@ Ye format lane ke liye:
    dein, phir woh har jagah suggestion mein aayegi. Excel mein wahi ID
    `place_id` column mein likhein, ya location naam saved/directory se
    exact match rakhein.
-3. CTA: Create Batch mein **Get Messages**, ya Excel mein `cta` blank/`message`.
+3. CTA: `none` rakhein (API par button nahi lagta, Page button use karein).
 4. Pehle sirf **1 post test** karein aur History mein verification line check
-   karein. Dono ✓ aayein to batch chalayein. ✗ aaye to warning mein wajah
-   likhi hogi (Place ID ya pages_messaging/Reconnect).
+   karein. Location ✓ aaye to batch chalayein.
 - **Location sirf naam se:** sheet/settings mein sirf naam likhein (maslan
   London, Dubai ya Karachi), `place_id` khaali chhor dein. Software publish
   ke waqt pehle saved locations, phir built-in worldwide directory se Place

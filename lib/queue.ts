@@ -224,7 +224,7 @@ async function runJob(jobId: string) {
       }
       if (claimed.cta !== "none" && !verification.ctaAttached && !result.warning) {
         warnings.push(
-          "Send message button post par verify nahi hua. Meta app mein pages_messaging Add karke ID Reconnect karein, phir 1 post test karein."
+          "Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga."
         );
       }
     }

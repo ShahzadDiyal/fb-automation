@@ -20,7 +20,7 @@ const COLUMNS: [string, string][] = [
   ["image_files", "Us post ki image ka exact naam (sofa-01.jpg). Har row ki image alag rakhein. 2-3 images hon to comma se naam likhein"],
   ["location", "Us post ka ek area (Camden Town). Har row mein alag area likhein"],
   ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
-  ["cta", "Khaali chhoda to har post par Get Messages khud lag jayega. none, whatsapp ya call bhi likh sakte hain"],
+  ["cta", "none rakhein. Get Messages/WhatsApp/Call API par button nahi lagta, Page button use karein. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga."],
   ["phone", "Call / WhatsApp number"],
   ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
   ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],

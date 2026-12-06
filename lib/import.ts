@@ -438,7 +438,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     const captionTemplate = (f.caption ?? "").trim();
     const cta = parseCta(f.cta ?? "");
     if (cta === null)
-      err(`cta "${f.cta}" samajh nahi aaya. Sirf ye likhein: none, message, whatsapp, call. Khaali chhoda to Get Messages lag jayega.`);
+      err(`cta "${f.cta}" samajh nahi aaya. Sirf ye likhein: none, message, whatsapp, call. Note: API par button nahi lagta, Page button use karein.`);
     let startMs = now;
     let startIsExplicit = false;
     if ((f.start_time ?? "").trim()) {

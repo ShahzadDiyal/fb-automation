@@ -36,7 +36,7 @@ Royal Sofas London, Royal Wardrobes London) x 10 posts.
   20 wardrobe images ko yehi naam de dein.
 - Har row ka location alag London micro-area hai (Camden Town, Brixton,
   Peckham, Stratford waghera).
-- `cta` khaali hai, matlab har post par **Get Messages** khud lag jayega.
+- `cta` `none` hai. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
 - `gap_seconds` 20 hai, matlab ek Page ki har post 20 second ke gap se jayegi.
 
 Aap ko sirf captions apni marzi se badalne hain (ya yehi rehne dein), images
@@ -51,7 +51,7 @@ ko yehi naam dene hain, aur ZIP bana kar upload karna hai.
 | `image_files` | Us post ki image ka exact naam, maslan `sofa-01.jpg`. Har row ki image alag rakhein. Ek post mein 2-3 images chahiye hon to comma se naam likhein: `sofa-01.jpg, sofa-02.jpg` |
 | `location` | Us post ka ek area, maslan `Camden Town`. Har row mein alag area likhein |
 | `place_id` | Location **tag** ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location / Page default ki Place ID lagegi. ID dhoondne ke liye software mein Settings → Saved locations mein **Search Place ID** use karein |
-| `cta` | Button. **Khaali chhoda to har post par Get Messages khud lag jayega.** `none`, `whatsapp` ya `call` bhi likh sakte hain |
+| `cta` | `none` rakhein. Get Messages/WhatsApp/Call API par button nahi lagta, Page button use karein |
 | `phone` | Call / WhatsApp number, maslan `+44 7529 661726` |
 | `gap_seconds` | Ek Page ki posts ke darmiyan gap **seconds** mein. `20` matlab 20 second, `60` matlab 1 minute |
 
@@ -162,10 +162,9 @@ lane ke liye har row mein:
   locations → Search Place ID** se milegi. Agar `place_id` khaali ho to
   software saved location ke naam se ID dhoondhta hai, is liye naam exact
   match rakhein.
-- `cta` blank ya `message` rakhein (Get Messages). Is ke liye Meta app mein
-  `pages_messaging` Add karke ID **Reconnect** karna zaroori hai.
+- `cta` `none` rakhein. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
 - Pehle **1 post test** karein aur **History** ki verification line check
-  karein: `Location: … ✓ · Button: Send message ✓`.
+  karein: `Location: … ✓` (button API se nahi lagta, Page button use karein).
 - `place_id` khaali chhor sakte hain: sirf `location` mein naam likhein,
   software khud Facebook par jagah dhoondh kar tag kar dega aur ID save kar
   lega. History ki verification line mein resolved jagah ka naam dikhega.

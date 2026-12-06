@@ -246,16 +246,14 @@ META_APP_SECRET=aapka-app-secret
 
 Post aisi dikhni chahiye: Page naam ke saath "is at Bradford United Kindom"
 aur photo ke neeche **Send message** button. Is ke liye:
-1. Meta app → Messenger use case → `pages_messaging` **Add** (Ready for
-   testing), phir software mein **Facebook Accounts → Reconnect**.
+1. Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
 2. Location worldwide ho sakti hai. Naam likhte hi suggestions aayengi
    (saved locations + built-in list + map). **Tag ready** wali select
    karein, **Save all settings**. Map wali se sirf naam bharta hai; tag ke
    liye Place ID haath se likh kar ek dafa save kar dein.
-3. Create Batch mein CTA **Get Messages** rakhein (Excel mein `cta` blank ya
-   `message`).
+3. CTA `none` rakhein (API par button nahi lagta, Page button use karein).
 4. Sirf **1 post test** karein, phir **History** mein verification line dekhein:
-   `Location: … ✓ · Button: Send message ✓`. Dono ✓ hon to batch chalayein.
+   `Location: … ✓` aaye to batch chalayein (button Page par on rakhein).
 - Location ke liye sirf naam likhna aksar kaafi hai: software saved
   locations aur built-in worldwide directory se Place ID laga deta hai.
   Jo jagah list mein na ho, us ki Place ID ek dafa haath se Settings mein

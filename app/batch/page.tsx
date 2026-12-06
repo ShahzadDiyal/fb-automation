@@ -305,13 +305,12 @@ export default function BatchPage() {
             <label className={labelCls}>CTA button</label>
             <select className={inputCls} value={cta} onChange={(e) => setCta(e.target.value as typeof cta)}>
               <option value="none">None</option>
-              <option value="message">Get messages (Messenger)</option>
-              <option value="whatsapp">WhatsApp</option>
-              <option value="call">Call now</option>
+              <option value="message">Get messages (API par button nahi lagta, Page button use karein)</option>
+              <option value="whatsapp">WhatsApp (API par button nahi lagta, Page button use karein)</option>
+              <option value="call">Call now (API par button nahi lagta, Page button use karein)</option>
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              API may reject CTA buttons on organic posts — then it posts without the button and
-              logs a clear warning (never silently).
+              Send message button Facebook API se post par nahi lagta. Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga.
             </p>
           </div>
           <GapSelector

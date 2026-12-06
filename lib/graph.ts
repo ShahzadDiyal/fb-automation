@@ -415,8 +415,8 @@ export async function publishJob(
         /call_to_action|does not have permission|permission for this action/i.test(msg);
       if (ctaRejected) {
         warning =
-          "CTA button (Get messages/WhatsApp/Call) Facebook ne is post par allow nahi kiya, " +
-          "is liye post button ke baghair publish ho gayi. " +
+          "Send message button Facebook API se post par nahi lagta, is liye post button ke baghair publish ho gayi. " +
+          "Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga. " +
           `Facebook error: ${msg}`;
         return attempt(false);
       }
