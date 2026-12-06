@@ -15,19 +15,17 @@ interface PreviewResponse extends ImportPreview {
 }
 
 const COLUMNS: [string, string][] = [
-  ["page_name", "Connected Page ka naam, bilkul waisa jaisa Facebook par hai (ya page_id likhein)"],
-  ["page_id", "Page ki numeric ID (page_name ki jagah, jab do Pages ka naam ek jaisa ho)"],
-  ["repeat", "Is row se kitni posts banani hain (maslan 10). Khaali = 1"],
-  ["caption", "Post ka text. {location}, {page}, {index} khud bhar jayenge. {a|b|c} mein se har post par ek option chuna jayega"],
-  ["image_files", "Exact image naam, comma se alag (sofa1.jpg, sofa2.jpg). ZIP mein yehi naam ki images rakhein"],
-  ["image_tag", "Ya Media Library ka tag/folder (sofas, wardrobes), images khud rotate hongi"],
-  ["images_per_post", "Har post mein kitni images (0-10). Khaali = 1"],
-  ["locations", "Areas comma se alag (Camden Town, Brixton, Stratford), har post par agla area"],
-  ["place_id", "Location tag ki numeric Facebook Place ID (comma list rotate hogi). Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
-  ["cta", "none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega"],
-  ["phone", "WhatsApp / call number (cta whatsapp ya call ho to)"],
-  ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (10, 20, 60 jitna chahein). Purani sheet ka gap_minutes bhi chalega"],
-  ["start_time", "Pehli post ka waqt (2026-12-07 09:00). Khaali = abhi start"],
+  ["page_name", "Connected Page ka naam, bilkul waisa jaisa Facebook par hai"],
+  ["caption", "Us ek post ka pura text. Har row ka caption dusri rows se alag rakhein, same repeat na karein"],
+  ["image_files", "Us post ki image ka exact naam (sofa-01.jpg). Har row ki image alag rakhein. 2-3 images hon to comma se naam likhein"],
+  ["location", "Us post ka ek area (Camden Town). Har row mein alag area likhein"],
+  ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
+  ["cta", "Khaali chhoda to har post par Get Messages khud lag jayega. none, whatsapp ya call bhi likh sakte hain"],
+  ["phone", "Call / WhatsApp number"],
+  ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
+  ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],
+  ["repeat / image_tag (optional)", "Shortcut mode: ek row se kai posts, tag se images rotate. Proper tareeqa ek row = ek post hai"],
+  ["start_time (optional)", "Pehli post ka waqt (2026-12-07 09:00). Khaali = abhi start"],
 ];
 
 export default function ImportPage() {
@@ -108,11 +106,11 @@ export default function ImportPage() {
 
       <Card title="Software sheet ko kaise samajhta hai">
         <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
-          <li><strong>Ek row = ek plan.</strong> Row mein Page ka naam, caption, images aur settings likhein.</li>
-          <li><strong>repeat</strong> batata hai us row se kitni posts banani hain. Maslan 50 Pages ki 50 rows, har row repeat 10 = 500 posts, ek hi upload mein. Ya har post ki apni row likhein (page_id ke saath, apna caption aur location), dono tareeqay chalte hain.</li>
-          <li><strong>500 posts ke liye 500 images lazmi nahi.</strong> Library mein maslan 100 sofa images hon to software rotate kar dega, ek Page par same image dobara nahi aayegi jab tak pool khatam na ho. Pool chhota ho to preview warning dega, posts phir bhi chalengi.</li>
-          <li>Har post par <strong>locations</strong> aur <strong>images</strong> rotate hoti hain, aur caption mein <code>{"{location}"}</code> khud bhar jata hai, taake har post alag lage.</li>
-          <li><strong>ZIP</strong> upload karein to sheet ke saath images bhi aa jati hain. ZIP mein <code>sofas/</code> naam ka folder banayein to us ki images ka tag khud <code>sofas</code> ban jayega, phir sheet mein sirf <code>image_tag = sofas</code> likhna hai.</li>
+          <li><strong>Ek row = ek post.</strong> Har row mein us post ka Page, apna caption, apni image aur apna location likhein. <strong>Har post ka caption aur image alag rakhein, same repeat na karein.</strong></li>
+          <li>Dummy template mein <strong>40 ready rows</strong> hain: 4 Pages x 10 posts, har caption, har image (sofa-01.jpg ... wardrobe-20.jpg) aur har location alag. Aap bas apni images ko yehi naam de dein.</li>
+          <li><strong>ZIP</strong> banayein: ek folder mein sheet aur saari images exact unhi naamon ke saath rakhein jo sheet ke <code>image_files</code> mein likhe hain, phir zip karke upload karein.</li>
+          <li>Zyada Pages ke liye rows copy karke barha dein, lekin har nayi row ka <strong>caption, image aur location badal dein</strong>. Maslan 50 Pages x 10 posts = 500 rows, har row alag content ke saath, ek hi upload mein.</li>
+          <li>Preview <strong>duplicate check</strong> bhi karta hai: same caption repeat ho, ya ek Page par same image dobara aaye, to warning aa jayegi taake Run se pehle sheet theek kar lein. Warning par posts rukti nahi hain.</li>
           <li>Preview mein ghalat rows (Page connected nahi, image nahi mili) alag se dikhengi aur skip ho jayengi. Sahi rows phir bhi chal sakti hain.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">

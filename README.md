@@ -176,28 +176,34 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 ## Bulk import (Excel / CSV / ZIP)
 
 For many IDs/Pages, do not build batches by hand. Prepare one sheet and
-upload it in the **Import** menu. One row = one post plan; `repeat` expands
-it into that many posts:
+upload it in the **Import** menu. **One row = one post**: every post gets
+its own caption, its own image and its own location, nothing repeats. The
+dummy template ships 40 ready per-post rows (4 Pages x 10 posts, unique
+captions, `sofa-01.jpg`...`wardrobe-20.jpg`, unique London micro-areas,
+blank cta = Get Messages, gap 20s). Preview warns (without blocking) on
+duplicate captions, an image reused on the same Page, or a too-small image
+pool. An optional `repeat`/`image_tag` shortcut still works:
 
 | Column | Meaning |
 |---|---|
 | `page_name` / `page_id` | Connected Page (name case-insensitive, or exact ID). One is required |
 | `repeat` | Posts to generate from this row (default 1) |
-| `caption` | Template with `{location}` `{page}` `{index}` and `{a\|b\|c}` spintax |
-| `image_files` | Exact filenames, comma-separated, rotated across repeats |
+| `caption` | That post's full text, different on every row (`{location}` `{page}` `{index}` and `{a\|b\|c}` spintax also work) |
+| `image_files` | That post's exact image filename(s), comma-separated, different on every row |
 | `image_tag` | Or a Media Library tag/folder, rotated, offset per Page |
 | `images_per_post` | 0-10 (default 1) |
-| `locations` | Comma-separated areas, rotated across repeats |
+| `location` | That post's one area (legacy `locations` list still rotates across repeats) |
 | `place_id` | Numeric Facebook Place ID(s) for the location tag, comma-separated, rotated with `locations`. Blank = saved-location / Page-default Place ID (find IDs with Search Place ID in Settings) |
 | `cta` | `none` / `message` / `whatsapp` / `call` (blank = Get Messages on every post) |
 | `phone` | Number for whatsapp/call |
 | `gap_seconds` | Spacing between posts on the same Page, in seconds (10, 20, 60, ...). Legacy `gap_minutes` sheets still work |
 | `start_time` | First post time (`2026-12-07 09:00`), blank = now |
 
-Upload `.xlsx`, `.csv`, or a `.zip` containing the sheet plus images (an
-image folder inside the zip becomes its Media Library tag, e.g. `sofas/`).
-Per-post rows (`repeat=1`, `page_id`, own caption/location/image per post)
-and repeat shortcut rows both work, and can be mixed in one sheet. Image
+Upload `.xlsx`, `.csv`, or a `.zip` containing the sheet plus images with
+exactly the filenames named in `image_files` (an image folder inside the
+zip also becomes its Media Library tag, e.g. `sofas/`). Scale by copying
+rows and changing caption/image/location on each: 50 Pages x 10 posts =
+500 unique rows. Repeat shortcut rows can be mixed in. Image
 tag pools rotate with a per-Page cursor and offset: a Page does not repeat
 an image until it has used the whole pool, so 500 posts/day do not need 500
 unique images (preview warns, without blocking, when a pool is smaller than
@@ -206,7 +212,7 @@ per-row errors/warnings; bad rows are excluded, valid rows still run. Run create
 pause/cancel/retry work exactly as for Create Batch. PDF/Word import is
 deliberately not supported: rows cannot be parsed reliably from them.
 Dummy template (`public/templates/fb-posting-template.xlsx` / `.csv`,
-regenerate with `node scripts/make-templates.mjs`) and the Roman Urdu
+regenerate with `npm run templates`, verify with `node scripts/test-import-template.mjs`) and the Roman Urdu
 [IMPORT-GUIDE.md](IMPORT-GUIDE.md) explain the format for non-technical use.
 
 ## Scaling to many IDs / Pages (content pack workflow)
@@ -226,8 +232,8 @@ Do NOT write content per Page or per post. Upload once, reuse daily:
    number of IDs/Pages, no cap) -> posts per Page -> tick "Rotate all saved
    templates" -> select the image tag -> Generate preview -> check the
    unique-combination count (0 duplicates) -> Run; or keep one master sheet
-   (one row per Page, `repeat=10`) and upload it in **Import** -> Preview ->
-   Run. The sheet is the easier daily habit at 25+ IDs.
+   (one row per post, unique caption/image/location per row) and upload it
+   in **Import** -> Preview -> Run.
 
 Example: 25 IDs x 2 Pages x 10 posts = 500 posts/day needs no daily
 content work after the one-time pack above. Choose the gap per Page in

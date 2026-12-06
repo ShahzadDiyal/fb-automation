@@ -1,5 +1,14 @@
 // Regenerate the dummy import templates in public/templates/.
-// Run: node scripts/make-templates.mjs
+// Run: node scripts/make-templates.mjs   (or: npm run templates)
+//
+// MAIN SHEET "Posts" = per-post rows mode, the proper way:
+//   EK ROW = EK POST. Har post ka caption alag, image alag, location alag,
+//   same repeat nahi hota. 40 ready rows: 4 Pages x 10 posts.
+//   User sirf apni images ko sofa-01.jpg ... sofa-20.jpg aur
+//   wardrobe-01.jpg ... wardrobe-20.jpg naam de kar ZIP mein sheet ke
+//   saath rakh de, ya Media Library mein upload kar de.
+// Second sheet "Repeat mode (optional)" sirf shortcut misaal hai, software
+// hamesha "Posts" sheet parhta hai, is liye wo sheet khud nahi chalegi.
 import ExcelJS from "exceljs";
 import fs from "fs";
 import path from "path";
@@ -7,130 +16,198 @@ import { fileURLToPath } from "url";
 
 const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "templates");
 
-// "section" is only a label for humans; the software ignores extra columns.
 const HEADERS = [
-  "section", "page_name", "page_id", "repeat", "caption", "image_files",
-  "image_tag", "images_per_post", "locations", "place_id", "cta", "phone", "gap_seconds",
-  "start_time",
+  "page_name", "caption", "image_files", "location",
+  "place_id", "cta", "phone", "gap_seconds",
 ];
-
-const LOCATIONS =
-  "Camden Town, Brixton, Stratford, Hackney Central, Peckham, Wembley, Ilford, Greenwich, Tooting, Acton";
 const PHONE = "+44 7529 661726";
 
-const SOFA_CAPTION = [
-  "🛋️ {Beautiful|Stylish|Comfortable} sofas now available in {location}! ❤️",
-  "✨ 2 seater, 3 seater and 3+2 sofa sets in many colours",
-  "🚚 FREE delivery anywhere in the UK",
-  "💷 Cash on delivery, inspect first then pay",
-  "🏡 Perfect for your living room",
-  `📲 Call / WhatsApp ${PHONE}`,
-].join("\n");
-
-const WARDROBE_CAPTION = [
-  "✨ {Beautiful|Stylish|Spacious} wardrobes now available in {location}! ❤️",
-  "🪞 2 door, 3 door, 4 door, sliding and mirrored wardrobes",
-  "🚚 FREE delivery anywhere in the UK",
-  "💷 Cash on delivery, inspect first then pay",
-  "🏡 Perfect for your bedroom",
-  `📲 Call / WhatsApp ${PHONE}`,
-].join("\n");
-
-// Dummy example rows, three sections in one sheet. Use ONE mode for a Page
-// and delete the other sections' rows for that Page, warna dono chalengi.
-// Section A (repeat shortcut): one row per Page, repeat=10 (4 x 10 = 40 posts).
-// Section B (per-post mode): 10 rows for one Page, page_id ke saath, har post
-//   ka apna caption, location aur image. cta khaali hai, matlab Get Messages.
-// Section C (exact mode): repeat=1, specific image filenames.
-const AREAS = LOCATIONS.split(", ");
-const SOFA_TYPES = [
-  "2 seater sofa", "3 seater sofa", "3+2 sofa set", "corner sofa",
-  "U shape sofa", "Chesterfield sofa", "Verona sofa", "Dylan sofa",
-  "fabric sofa", "velvet sofa",
+// 40 alag London micro-areas, har row ka area mukhtalif.
+const AREAS = [
+  "Camden Town", "Brixton", "Peckham", "Stratford", "Hackney Central",
+  "Clapham", "Battersea", "Tottenham", "Wembley", "Ilford",
+  "Angel Islington", "Canary Wharf", "Elephant and Castle", "Shepherd's Bush",
+  "East Ham", "Barking", "Romford", "Greenwich", "Lewisham", "Shoreditch",
+  "Whitechapel", "Tooting", "Acton", "Kilburn", "Finsbury Park",
+  "Dalston", "Walthamstow", "City of London", "Hammersmith", "Ealing",
+  "Croydon", "Wimbledon", "Richmond", "Putney", "Fulham",
+  "Stoke Newington", "Wood Green", "Harrow", "Enfield", "Kensington",
 ];
-const perPostRows = SOFA_TYPES.map((type, i) => [
-  "B: Per-post mode",
-  "Royal Sofas UK",
-  "61597175280707", // Royal Sofas UK Page ID (dummy misaal, apni Page ID likhein)
-  1,
-  [
-    `🛋️ ${type[0].toUpperCase() + type.slice(1)} available in {location}! ❤️`,
-    "🚚 FREE delivery anywhere in the UK",
-    "💷 Cash on delivery, inspect first then pay",
+
+// Har sofa post ka type, rang/fabric aur khaas baat alag hai, is liye
+// 20 sofa captions ek dusre se bilkul mukhtalif hain.
+const SOFAS = [
+  ["2 SEATER SOFA", "compact grey fabric 2 seater", "chhote living room aur flat ke liye perfect size", "soft cushions ke saath roz ke istemal ke liye comfortable"],
+  ["3 SEATER SOFA", "spacious 3 seater in soft chenille", "poori family ke baithne ke liye khuli aur araam deh seat", "mazboot frame aur premium foam cushions"],
+  ["3+2 SOFA SET", "classic 3+2 sofa set in warm beige", "bare living room ko complete look dene wala set", "dono pieces matching fabric aur colour mein"],
+  ["CORNER SOFA", "modern corner sofa in dark grey", "kamre ke kone ko behtareen tareeqay se use karein", "zyada seating, kam jagah mein"],
+  ["U SHAPE SOFA", "luxury U shape sofa with deep seats", "movie night aur mehmanon ke liye shaandaar choice", "dono taraf chaise style araam"],
+  ["VERONA SOFA", "Verona chenille sofa with scatter back cushions", "stylish design jo har ghar mein jachta hai", "naram chenille fabric, asaan safai"],
+  ["DYLAN SOFA", "Dylan jumbo cord sofa in full grey", "jumbo cord ki garam aur naram feel", "mazboot baithak, roz ke istemal ke liye best"],
+  ["CHESTERFIELD SOFA", "timeless Chesterfield sofa with buttoned back", "classic British style, har drawing room ki shaan", "gehri baithak aur oonche rolled arms"],
+  ["1 SEATER ARMCHAIR", "cosy 1 seater armchair", "parhne aur chai peene ka apna khaas kona", "chhoti jagah mein bhi asani se fit"],
+  ["SOFA BED", "practical sofa bed for guests", "din mein sofa, raat mein araam deh bed", "mehmanon ke liye alag bed ki zaroorat nahi"],
+  ["RECLINER SOFA", "relaxing recliner sofa", "pair phaila kar araam karne ke liye best", "smooth recline mechanism ke saath"],
+  ["VELVET SOFA", "elegant velvet sofa in rich colour", "living room ko premium aur royal look dein", "makhmali naram fabric, chamakdaar finish"],
+  ["CHENILLE SOFA", "soft chenille fabric sofa", "naram aur garam fabric, sardiyon ke liye perfect", "family ke rozana istemal ke liye mazboot"],
+  ["JUMBO CORD SOFA", "full jumbo cord sofa set", "gehri cord lines ke saath modern look", "cushions naram bhi, support bhi pura"],
+  ["SCATTER BACK SOFA", "scatter back sofa with colourful cushions", "cushions badal kar look asani se change karein", "araam deh peeche ki support"],
+  ["FULL BACK SOFA", "full back sofa with firm support", "kamar ko pura sahara, lambay waqt baithne ke liye best", "saaf suthra seedha design"],
+  ["L SHAPE SOFA", "L shape sofa with chaise end", "pair phailane ki jagah ke saath zyada seating", "open plan living room ke liye ideal"],
+  ["CHAISE SOFA", "chaise lounge style sofa", "lait kar araam karne walon ke liye khaas", "stylish aur araam deh dono"],
+  ["FABRIC SOFA SET", "everyday fabric sofa set in neutral tone", "har rang ki deewaron ke saath match ho jata hai", "bachon aur family ke liye practical choice"],
+  ["LEATHER LOOK SOFA", "smart leather look sofa", "saaf karna asaan, look bilkul premium", "modern ghar ke liye saaf suthra style"],
+];
+
+const WARDROBES = [
+  ["2 DOOR WARDROBE", "compact 2 door wardrobe", "chhote bedroom ke liye perfect size", "andar hanging rail aur shelf dono"],
+  ["3 DOOR WARDROBE", "spacious 3 door wardrobe", "kapron ke liye zyada jagah, saaf suthra design", "mazboot darwazay aur smooth hinges"],
+  ["4 DOOR WARDROBE", "large 4 door wardrobe", "poori family ke kapre ek hi jagah", "hanging aur folded kapron ke alag hisse"],
+  ["5 DOOR WARDROBE", "extra large 5 door wardrobe", "bare bedroom ke liye shaandaar storage", "har cheez apni jagah par, kamra saaf"],
+  ["6 DOOR WARDROBE", "grand 6 door wardrobe", "sab se zyada storage chahiye to yehi best hai", "lambay kapre aur boxes sab ke liye jagah"],
+  ["SLIDING DOOR WARDROBE", "modern sliding door wardrobe", "darwaza khulne ki jagah nahi chahiye, chhote kamre ke liye best", "smooth sliding track ke saath"],
+  ["MIRRORED WARDROBE", "mirrored wardrobe with full length mirror", "tayyar hone ke liye alag mirror ki zaroorat nahi", "kamra bara aur roshan lagta hai"],
+  ["SLIDING WARDROBE WITH MIRROR", "sliding wardrobe with mirror panels", "jagah bhi bache, mirror bhi mil jaye", "modern look, asaan istemal"],
+  ["HINGED DOOR WARDROBE", "classic hinged door wardrobe", "saare darwazay ek saath khol kar sab nazar aata hai", "mazboot aur dairpa design"],
+  ["WARDROBE WITH DRAWERS", "wardrobe with built in drawers", "chhoti cheezon ke liye alag drawers", "kapre aur samaan dono sambhal kar rakhein"],
+  ["CORNER WARDROBE", "corner wardrobe for unused space", "kamre ka kona bhi kaam aa jayega", "zyada storage, kam jagah mein"],
+  ["WHITE GLOSS WARDROBE", "white gloss wardrobe with shiny finish", "kamra roshan aur saaf lagta hai", "modern bedroom ke liye best look"],
+  ["GREY WARDROBE", "stylish grey wardrobe", "aaj kal ka sab se pasandeeda rang", "har bedroom colour ke saath match"],
+  ["OAK EFFECT WARDROBE", "oak effect wooden wardrobe", "lakri jaisi garam feel, mazboot finish", "classic ghar ke liye perfect"],
+  ["WALNUT WARDROBE", "rich walnut colour wardrobe", "gehra rang, premium look", "bedroom ko shaandaar bana dein"],
+  ["BLACK WARDROBE", "bold black wardrobe", "modern aur stylish pasand walon ke liye", "saaf lines, mazboot body"],
+  ["WARDROBE WITH LIGHTS", "wardrobe with built in lights", "andar ki roshni se kapre asani se milte hain", "raat ko bhi sab saaf nazar aata hai"],
+  ["FULL MIRROR WARDROBE", "full mirror front wardrobe", "poora darwaza mirror, kamra dugna bara lage", "tayyar hone ke liye behtareen"],
+  ["3 DOOR MIRROR WARDROBE", "3 door wardrobe with centre mirror", "storage bhi, mirror bhi, ek saath", "roz ke istemal ke liye practical"],
+  ["2 DOOR SLIDING WARDROBE", "2 door sliding wardrobe", "chhote bedroom ke liye jagah bachane wala design", "asani se slide hone walay darwazay"],
+];
+
+// Delivery / COD / closing lines bhi rotate hoti hain taake har caption
+// ka pura text dusri se alag ho. Koi price nahi, koi website link nahi.
+const DELIVERY_LINES = [
+  "🚚 FREE delivery all over the UK, Ireland and Scotland",
+  "🚚 Free UK delivery, seedha aap ke ghar tak",
+  "🚚 Delivery bilkul free hai, poore UK mein",
+  "🚚 Hum free delivery dete hain, UK ke har sheher mein",
+];
+const COD_LINES = [
+  "💷 Cash on delivery, pehle product check karein phir payment karein",
+  "💷 COD available hai, inspect first then pay",
+  "💷 Paisay tab dein jab product ghar pohanch jaye aur check kar lein",
+  "💷 Cash on delivery ki sahulat, pehle tasalli phir payment",
+];
+const CLOSING_LINES = [
+  "🏡 Apne ghar ko naya look dein, aaj hi order karein",
+  "❤️ Quality aur araam dono ek saath",
+  "✨ Limited stock hai, jaldi rabta karein",
+  "🏡 Ghar baithe order karein, baqi hum sambhal lenge",
+];
+const HASHTAGS = [
+  "#SofaUK #FurnitureUK #CashOnDelivery #FreeDeliveryUK",
+  "#WardrobeUK #BedroomFurniture #CashOnDelivery #FreeDeliveryUK",
+  "#HomeFurniture #LondonFurniture #COD #FreeDelivery",
+  "#UKHomes #FurnitureSale #CashOnDelivery #HomeDecorUK",
+];
+
+function sofaCaption(i, area) {
+  const [title, what, line1, line2] = SOFAS[i];
+  return [
+    `🛋️ ${title} AVAILABLE IN ${area.toUpperCase()} ❤️`,
+    `✨ ${what[0].toUpperCase() + what.slice(1)}, ab ${area} mein bhi dastiyab hai.`,
+    `❤️ ${line1[0].toUpperCase() + line1.slice(1)}`,
+    `✨ ${line2[0].toUpperCase() + line2.slice(1)}`,
+    DELIVERY_LINES[i % DELIVERY_LINES.length],
+    COD_LINES[i % COD_LINES.length],
+    `📍 Serving ${area} aur aas paas ke tamam areas`,
+    CLOSING_LINES[i % CLOSING_LINES.length],
     `📲 Call / WhatsApp ${PHONE}`,
-  ].join("\n"),
-  i === 2 ? "sofa-03a.jpg, sofa-03b.jpg" : `sofa-${String(i + 1).padStart(2, "0")}.jpg`,
-  "",
-  i === 2 ? 2 : 1, // ek post mein 2 images ki misaal (1, 2 ya 3 ho sakti hain)
-  AREAS[i],
-  "", // place_id khaali = Settings wali saved Place ID lagegi
-  "", // cta khaali = Get Messages khud lag jayega
-  PHONE,
-  20,
-  "",
-]);
+    HASHTAGS[i % 2 === 0 ? 0 : 2],
+  ].join("\n");
+}
 
-const ROWS = [
-  ["A: Repeat mode", "Royal Sofas UK", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "", "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Wardrobes UK", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "", "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Sofas London", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "", "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Wardrobes London", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "", "message", PHONE, 20, ""],
-  ...perPostRows,
-  [
-    "C: Exact mode", "Royal Sofas UK", "", 1,
-    [
-      "🛋️ Grey fabric 3+2 sofa set available in {location}! ❤️",
-      "🚚 FREE delivery anywhere in the UK",
-      "💷 Cash on delivery, inspect first then pay",
-      `📲 Call / WhatsApp ${PHONE}`,
-    ].join("\n"),
-    "sofa-grey-3-seater.jpg, sofa-grey-2-seater.jpg", "", 2,
-    "Camden Town", "", "whatsapp", PHONE, 20, "",
-  ],
-  [
-    "C: Exact mode", "Royal Wardrobes London", "", 1,
-    [
-      "✨ Sliding door wardrobe with mirror available in {location}! ❤️",
-      "🚚 FREE delivery anywhere in the UK",
-      "💷 Cash on delivery, inspect first then pay",
-      `📲 Call / WhatsApp ${PHONE}`,
-    ].join("\n"),
-    "wardrobe-sliding-mirror.jpg", "", 1,
-    "Brixton", "", "message", PHONE, 20, "",
-  ],
-  [
-    "C: Exact mode", "Royal Sofas London", "", 1,
-    [
-      "🛋️ Verona U shape sofa available in {location}! ❤️",
-      "🚚 FREE delivery anywhere in the UK",
-      "💷 Cash on delivery, inspect first then pay",
-      `📲 Call / WhatsApp ${PHONE}`,
-    ].join("\n"),
-    "verona-u-shape-sofa.jpg", "", 1,
-    "Stratford", "", "message", PHONE, 20, "",
-  ],
+function wardrobeCaption(i, area) {
+  const [title, what, line1, line2] = WARDROBES[i];
+  return [
+    `✨ ${title} AVAILABLE IN ${area.toUpperCase()} ❤️`,
+    `🏡 ${what[0].toUpperCase() + what.slice(1)}, ab ${area} mein bhi mil raha hai.`,
+    `❤️ ${line1[0].toUpperCase() + line1.slice(1)}`,
+    `✨ ${line2[0].toUpperCase() + line2.slice(1)}`,
+    DELIVERY_LINES[(i + 1) % DELIVERY_LINES.length],
+    COD_LINES[(i + 1) % COD_LINES.length],
+    `📍 Serving ${area} aur aas paas ke tamam areas`,
+    CLOSING_LINES[(i + 1) % CLOSING_LINES.length],
+    `📲 Call / WhatsApp ${PHONE}`,
+    HASHTAGS[i % 2 === 0 ? 1 : 3],
+  ].join("\n");
+}
+
+// 4 Pages x 10 posts. Sofa Pages ko sofa-01..sofa-20, wardrobe Pages ko
+// wardrobe-01..wardrobe-20. Har image aur har caption sirf ek dafa.
+const PAGES = [
+  { name: "Royal Sofas UK", kind: "sofa", start: 0 },
+  { name: "Royal Wardrobes UK", kind: "wardrobe", start: 0 },
+  { name: "Royal Sofas London", kind: "sofa", start: 10 },
+  { name: "Royal Wardrobes London", kind: "wardrobe", start: 10 },
 ];
+
+const ROWS = [];
+PAGES.forEach((page, p) => {
+  for (let k = 0; k < 10; k++) {
+    const n = page.start + k; // 0..19 within kind
+    const area = AREAS[p * 10 + k];
+    const caption = page.kind === "sofa" ? sofaCaption(n, area) : wardrobeCaption(n, area);
+    const image = `${page.kind}-${String(n + 1).padStart(2, "0")}.jpg`;
+    // place_id khaali = Settings wali saved Place ID lagegi.
+    // cta khaali = har post par Get Messages khud lag jayega.
+    ROWS.push([page.name, caption, image, area, "", "", PHONE, 20]);
+  }
+});
+
+// --- Self-check: template kabhi repeat ke saath na bane ---
+const uniq = (arr) => new Set(arr.map((s) => String(s).trim().toLowerCase())).size;
+console.assert(ROWS.length === 40, "40 rows honi chahiye");
+console.assert(uniq(ROWS.map((r) => r[1])) === 40, "har caption alag hona chahiye");
+console.assert(uniq(ROWS.map((r) => r[2])) === 40, "har image alag honi chahiye");
+console.assert(uniq(ROWS.map((r) => r[3])) === 40, "har location alag hona chahiye");
+for (const r of ROWS) {
+  console.assert(!r[1].includes("—") && !r[1].includes("–"), "em dash nahi hona chahiye");
+  console.assert(!/£|\$|https?:|www\./i.test(r[1]), "price ya website link nahi hona chahiye");
+}
 
 const GUIDE = [
   ["Column", "Is mein kya likhna hai"],
-  ["page_name", "Connected Page ka naam, bilkul waisa jaisa Facebook par hai. Maslan: Royal Sofas UK"],
-  ["page_id", "Page ki numeric ID. Sirf tab likhein jab do Pages ka naam ek jaisa ho. Excel mein is cell ko Text format rakhein, warna lambi ID kharab ho jati hai. page_name ya page_id, ek lazmi hai."],
-  ["repeat", "Is ek row se kitni posts banani hain. 10 likha to 10 posts. Khaali chhoda to 1 post."],
-  ["caption", "Post ka text. {location} ki jagah har post ka area aa jayega, {page} ki jagah Page ka naam, {index} ki jagah post number. {Beautiful|Stylish} likha to har post par in mein se ek word chuna jayega, taake captions ek jaisi na lagein."],
-  ["image_files", "Exact image ke naam, comma se alag. Maslan: sofa1.jpg, sofa2.jpg. Ye naam ZIP wali images ya Media Library wali images se match honay chahiye."],
-  ["image_tag", "image_files ki jagah ye use karein: Media Library ka tag ya ZIP ke folder ka naam. Maslan sofas likha to sofas tag ki saari images rotate hongi. Har Page ko alag image se start milega."],
-  ["images_per_post", "Har post mein kitni images. 1, 2, 3... zyada se zyada 10. 0 likha to sirf text post."],
-  ["locations", "Areas comma se alag likhein. Har post par agla area use hoga. Maslan: Camden Town, Brixton, Stratford"],
-  ["place_id", "Location TAG ke liye numeric Facebook Place ID. Ek ID ya comma list (locations ke saath rotate hogi). Khaali chhoda to Settings mein saved location ki Place ID lagegi. ID dhoondne ke liye software mein Settings -> Saved locations mein Search Place ID use karein."],
-  ["cta", "Post ke neeche wala button: none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega."],
-  ["phone", "WhatsApp ya call ka number. Maslan: +44 7529 661726"],
-  ["gap_seconds", "Ek Page ki do posts ke darmiyan kitne SECOND ka gap. 10 matlab 10 second, 20 matlab 20 second, 60 matlab 1 minute. Jitna chahein likhein."],
-  ["start_time", "Pehli post kab jaye. Format: 2026-12-07 09:00. Khaali chhoda to abhi start ho jayegi."],
+  ["SAB SE ZAROORI BAAT", "EK ROW = EK POST. Har post ka caption alag, image alag, location alag. Same caption ya same image repeat na karein. Preview mein duplicate ho to software warning de dega."],
+  ["page_name", "Connected Page ka naam, bilkul waisa jaisa Facebook par hai. Maslan: Royal Sofas UK. (Do Pages ka naam ek jaisa ho to page_id column add karke numeric ID likhein.)"],
+  ["caption", "Us ek post ka pura text. Har row ka caption dusri rows se alag likhein. Chahen to {location} likhein, software us ki jagah us row ka area daal dega."],
+  ["image_files", "Us post ki image ka exact naam. Maslan: sofa-01.jpg. Har row ki image alag rakhein. Ek post mein 2-3 images chahiye hon to comma se naam likhein: sofa-01.jpg, sofa-02.jpg. Ye naam ZIP wali images ya Media Library wali images se bilkul match honay chahiye."],
+  ["location", "Us post ka ek area. Maslan: Camden Town. Har row mein alag area likhein."],
+  ["place_id", "Location TAG ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location ki Place ID lagegi. ID software mein Settings -> Saved locations mein Search Place ID se mil jayegi."],
+  ["cta", "Post ke neeche wala button. Khaali chhoda to har post par Get Messages khud lag jayega. none, whatsapp ya call bhi likh sakte hain."],
+  ["phone", "Call / WhatsApp number. Maslan: +44 7529 661726"],
+  ["gap_seconds", "Ek Page ki do posts ke darmiyan gap seconds mein. 20 matlab 20 second, 60 matlab 1 minute."],
   ["", ""],
-  ["ZIP kaise banayein", "Ek folder banayein, us mein ye sheet rakhein, phir sofas naam ka folder bana kar sofa images us mein, wardrobes folder mein wardrobe images. Phir poore folder ko zip karke Import page par upload karein. Folder ka naam hi image_tag ban jayega."],
-  ["Dummy rows: 3 sections", "Section A repeat mode hai: 4 rows, har Page repeat=10 (40 posts). Section B per-post mode hai: ek Page ki 10 rows, page_id ke saath, har post ka apna caption, location aur image. Section C exact mode hai. Ek Page ke liye ek hi mode rakhein, baqi sections ki us Page wali rows delete kar dein, warna dono chalengi. Image ke naam dummy hain, apni images ke naam likhein ya ZIP mein yehi naam ki images rakhein."],
-  ["Images kitni chahiye?", "500 posts ke liye 500 images lazmi nahi hain. Library mein maslan 100 sofa images hon to software rotate kar dega. Ek Page par same image dobara nahi aayegi jab tak us Page ne poora pool use na kar liya ho. Har Page alag image se start karta hai. Zyada images matlab zyada variety aur kam spam risk. Pool chhota ho to preview mein warning aa jayegi, posts phir bhi chalengi."],
+  ["ZIP kaise banayein", "Ek folder banayein. Us mein ye sheet rakhein aur saari images (sofa-01.jpg ... sofa-20.jpg, wardrobe-01.jpg ... wardrobe-20.jpg) bhi usi folder mein rakhein, ya images naam ke folder mein. Image ke naam sheet ke image_files se bilkul match honay chahiye. Phir poore folder ko zip karke Import page par upload karein."],
+  ["Zyada Pages / zyada posts", "Rows copy karke barha dein, lekin har nayi row ka caption, image aur location badal dein. Maslan 50 Pages x 10 posts = 500 rows, har row alag caption aur alag image ke saath."],
+  ["Repeat mode (optional)", "Dusri sheet mein shortcut misaal hai: ek row, repeat=10, image_tag se rotation. Us mein captions milti julti ho sakti hain, is liye proper tareeqa yehi Posts sheet hai. Software hamesha Posts sheet parhta hai."],
   ["Zaroori", "Sheet upload karne se pehle woh IDs software mein connect honay chahiye jin ke Pages sheet mein likhe hain, warna preview mein woh rows skip ho jayengi."],
+];
+
+// Optional shortcut example, alag sheet mein. Software "Posts" sheet hi
+// parhta hai, ye sheet upload par khud nahi chalegi.
+const REPEAT_HEADERS = ["page_name", "repeat", "caption", "image_tag", "locations", "cta", "phone", "gap_seconds"];
+const REPEAT_ROWS = [
+  ["Royal Sofas UK", 10,
+    ["🛋️ {Beautiful|Stylish|Comfortable} sofas now available in {location}! ❤️",
+     "🚚 FREE delivery anywhere in the UK",
+     "💷 Cash on delivery, inspect first then pay",
+     `📲 Call / WhatsApp ${PHONE}`].join("\n"),
+    "sofas", "Camden Town, Brixton, Stratford, Hackney Central, Peckham", "", PHONE, 20],
+  ["Royal Wardrobes UK", 10,
+    ["✨ {Beautiful|Stylish|Spacious} wardrobes now available in {location}! ❤️",
+     "🚚 FREE delivery anywhere in the UK",
+     "💷 Cash on delivery, inspect first then pay",
+     `📲 Call / WhatsApp ${PHONE}`].join("\n"),
+    "wardrobes", "Camden Town, Brixton, Stratford, Hackney Central, Peckham", "", PHONE, 20],
 ];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -143,25 +220,37 @@ for (const row of ROWS) ws.addRow(row);
 ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
 ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1877F2" } };
 ws.views = [{ state: "frozen", ySplit: 1 }];
-const widths = [18, 24, 18, 9, 60, 38, 14, 15, 50, 18, 12, 18, 13, 18];
-widths.forEach((w, i) => (ws.getColumn(i + 1).width = w));
+ws.autoFilter = { from: "A1", to: `H${ROWS.length + 1}` };
+[24, 70, 22, 22, 16, 10, 18, 13].forEach((w, i) => (ws.getColumn(i + 1).width = w));
 for (let r = 2; r <= ROWS.length + 1; r++) {
-  ws.getRow(r).height = 90;
+  ws.getRow(r).height = 150;
   ws.getRow(r).alignment = { vertical: "top", wrapText: true };
 }
+
 const guide = wb.addWorksheet("Guide");
 for (const row of GUIDE) guide.addRow(row);
 guide.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
 guide.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1877F2" } };
-guide.getColumn(1).width = 22;
-guide.getColumn(2).width = 110;
+guide.getColumn(1).width = 26;
+guide.getColumn(2).width = 115;
 for (let r = 2; r <= GUIDE.length; r++) {
-  guide.getRow(r).height = 45;
+  guide.getRow(r).height = 48;
   guide.getRow(r).alignment = { vertical: "top", wrapText: true };
+}
+
+const rep = wb.addWorksheet("Repeat mode (optional)");
+rep.addRow(REPEAT_HEADERS);
+for (const row of REPEAT_ROWS) rep.addRow(row);
+rep.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+rep.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF64748B" } };
+[24, 10, 60, 16, 50, 10, 18, 13].forEach((w, i) => (rep.getColumn(i + 1).width = w));
+for (let r = 2; r <= REPEAT_ROWS.length + 1; r++) {
+  rep.getRow(r).height = 90;
+  rep.getRow(r).alignment = { vertical: "top", wrapText: true };
 }
 await wb.xlsx.writeFile(path.join(OUT_DIR, "fb-posting-template.xlsx"));
 
-// --- CSV ---
+// --- CSV (main Posts sheet ka mirror) ---
 const esc = (v) => {
   const s = String(v ?? "");
   return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
@@ -169,4 +258,4 @@ const esc = (v) => {
 const csv = [HEADERS, ...ROWS].map((r) => r.map(esc).join(",")).join("\r\n") + "\r\n";
 fs.writeFileSync(path.join(OUT_DIR, "fb-posting-template.csv"), csv, "utf8");
 
-console.log("Templates written to", OUT_DIR);
+console.log(`Templates written to ${OUT_DIR} (${ROWS.length} unique per-post rows)`);

@@ -566,6 +566,52 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     }
   }
 
+  // --- Duplicate protection (warnings only, posts still run) ---
+  // Har post ka caption aur image alag hona chahiye, same repeat na ho.
+  // Exact duplicate captions (case-insensitive) aur ek hi Page par dobara
+  // use hui image preview mein warning ke tor par dikhayi jati hai, taake
+  // user Run se pehle sheet theek kar le. Repeat-mode rows jin ke caption
+  // mein {location}/{index}/spintax na ho, woh bhi yahan pakri jayengi.
+  const rowsLabel = (rows: number[]) =>
+    rows.length <= 6 ? rows.join(", ") : `${rows.slice(0, 6).join(", ")} aur ${rows.length - 6} aur`;
+  const captionGroups = new Map<string, ExpandedPost[]>();
+  for (const p of posts) {
+    const key = p.caption.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!key) continue;
+    captionGroups.set(key, [...(captionGroups.get(key) ?? []), p]);
+  }
+  for (const group of captionGroups.values()) {
+    if (group.length < 2) continue;
+    const pages = [...new Set(group.map((p) => p.pageName))];
+    const rows = [...new Set(group.map((p) => p.sourceRow))];
+    issues.push({
+      row: group[1].sourceRow,
+      level: "warning",
+      message:
+        pages.length === 1
+          ? `Duplicate caption: yehi caption "${pages[0]}" par ${group.length} posts mein repeat ho raha hai (rows ${rowsLabel(rows)}). Har post ka caption alag likhein, same repeat na karein. Posts phir bhi chalengi.`
+          : `Duplicate caption: yehi caption ${pages.length} Pages (${pages.join(", ")}) par kul ${group.length} posts mein repeat ho raha hai (rows ${rowsLabel(rows)}). Har Page aur har post ka caption alag likhein. Posts phir bhi chalengi.`,
+    });
+  }
+  const imageUseByPage = new Map<string, { pageName: string; imageName: string; rows: number[]; count: number }>();
+  for (const p of posts) {
+    for (const name of p.imageNames) {
+      const key = `${p.pageId}|${name.trim().toLowerCase()}`;
+      const entry = imageUseByPage.get(key) ?? { pageName: p.pageName, imageName: name, rows: [], count: 0 };
+      entry.count += 1;
+      if (!entry.rows.includes(p.sourceRow)) entry.rows.push(p.sourceRow);
+      imageUseByPage.set(key, entry);
+    }
+  }
+  for (const entry of imageUseByPage.values()) {
+    if (entry.count < 2) continue;
+    issues.push({
+      row: entry.rows[1] ?? entry.rows[0],
+      level: "warning",
+      message: `Duplicate image: "${entry.imageName}" Page "${entry.pageName}" par ${entry.count} posts mein repeat ho rahi hai (rows ${rowsLabel(entry.rows)}). Har post ke liye alag image dein, same image repeat na karein. Posts phir bhi chalengi.`,
+    });
+  }
+
   const perPageMap = new Map<string, ImportPreview["perPage"][number]>();
   for (const p of posts) {
     const entry = perPageMap.get(p.pageId);
