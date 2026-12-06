@@ -41,9 +41,6 @@ export default function HistoryPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">History / Logs</h1>
-        <p className="text-sm text-slate-500">
-          Every posting attempt with its Facebook post link or the exact error Facebook returned.
-        </p>
       </div>
 
       {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
@@ -64,7 +61,7 @@ export default function HistoryPage() {
         }
       >
         {jobs.length === 0 ? (
-          <Empty title="No posts in history yet" hint="Finished and failed posts will be listed here with links and errors." />
+          <Empty title="No posts in history yet" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-left text-sm">

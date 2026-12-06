@@ -65,7 +65,7 @@ export default function LocationAutocomplete({
             data.places.length
               ? null
               : (data.note ??
-                "Is naam ki location list mein nahi mili, Place ID haath se likh dein ya doosra naam try karein")
+                "Location nahi mili. Place ID haath se likh dein.")
           );
         })
         .catch((e) => {
@@ -75,7 +75,7 @@ export default function LocationAutocomplete({
           setNote(
             e instanceof Error
               ? e.message
-              : "Is naam ki location list mein nahi mili, Place ID haath se likh dein ya doosra naam try karein"
+              : "Location nahi mili. Place ID haath se likh dein."
           );
         })
         .finally(() => {
@@ -93,8 +93,8 @@ export default function LocationAutocomplete({
       place.id
         ? null
         : place.source === "map"
-          ? "Map location ka naam bhar gaya hai. Facebook tag ke liye Place ID wali suggestion select karein ya Place ID haath se likh dein."
-          : "Naam bhar gaya hai, lekin is location ki Facebook Place ID list mein nahi hai. Tag ke liye Place ID haath se likh dein, ya Settings mein ek dafa save kar dein."
+          ? "Tag ke liye Place ID chahiye."
+          : "Tag ke liye Place ID chahiye."
     );
     onChange({ name: place.name, placeId: place.id });
   }
@@ -127,7 +127,7 @@ export default function LocationAutocomplete({
       />
       {loading && (
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-          Locations dhoondh raha hai…
+          …
         </span>
       )}
       {open && results.length > 0 && (
@@ -148,11 +148,11 @@ export default function LocationAutocomplete({
                   </span>
                 ) : place.source === "map" ? (
                   <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
-                    Map — naam sirf
+                    Map
                   </span>
                 ) : (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                    Naam sirf — Place ID chahiye
+                    Place ID chahiye
                   </span>
                 )}
               </button>
@@ -162,7 +162,7 @@ export default function LocationAutocomplete({
       )}
       {value.placeId && !disabled && (
         <p className="mt-1 text-xs text-emerald-700">
-          Location select ho gayi ✓ (Place ID {value.placeId})
+          ✓ Place ID {value.placeId}
         </p>
       )}
       {note && !disabled && <p className="mt-1 text-xs text-slate-500">{note}</p>}

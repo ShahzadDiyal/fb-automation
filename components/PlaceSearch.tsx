@@ -38,7 +38,7 @@ export default function PlaceSearch({
   async function search() {
     const q = query.trim();
     if (!q) {
-      setError("Pehle location ka naam likhein, maslan Camden Town");
+      setError("Location ka naam likhein");
       return;
     }
     setSearching(true);
@@ -50,7 +50,7 @@ export default function PlaceSearch({
       );
       setResults(data.places);
       if (!data.places.length)
-        setError(data.note ?? "Is naam ki location list mein nahi mili, Place ID haath se likh dein ya doosra naam try karein");
+        setError(data.note ?? "Location nahi mili. Place ID haath se likh dein.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Place search fail ho gaya");
     } finally {
@@ -77,11 +77,6 @@ export default function PlaceSearch({
           {searching ? "Searching…" : "Search Place ID"}
         </button>
       </div>
-      <p className="mt-1.5 text-xs text-slate-500">
-        Worldwide locations: naam likhein, suggestions aayengi. &quot;Tag ready&quot; wali select
-        karein to Place ID khud bhar jayegi; Map wali se sirf naam bharta hai. Place ID haath se
-        bhi likh sakte hain.
-      </p>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {results && results.length > 0 && (
         <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
@@ -97,8 +92,8 @@ export default function PlaceSearch({
                     place.id
                       ? null
                       : place.source === "map"
-                        ? "Map location ka naam bhar gaya hai. Facebook tag ke liye Place ID wali suggestion select karein ya Place ID haath se likh dein."
-                        : "Naam bhar gaya hai, lekin is location ki Facebook Place ID list mein nahi hai. Tag ke liye Place ID haath se likh dein."
+                        ? "Tag ke liye Place ID chahiye."
+                        : "Tag ke liye Place ID chahiye."
                   );
                 }}
               >
@@ -110,11 +105,11 @@ export default function PlaceSearch({
                   </span>
                 ) : place.source === "map" ? (
                   <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
-                    Map — naam sirf
+                    Map
                   </span>
                 ) : (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                    Naam sirf — Place ID chahiye
+                    Place ID chahiye
                   </span>
                 )}
                 {place.id && (

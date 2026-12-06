@@ -56,8 +56,7 @@ export default function GapSelector({
       </p>
       {value < 10 && (
         <p className="mt-1 text-xs text-amber-700">
-          Boht chhota gap hai — posts foran ek ke baad ek jayengi, spam restriction ka
-          risk barh jata hai. Phir bhi chalana hai to aap ki marzi, software rokega nahi.
+          Boht chhota gap — spam restriction ka risk hai.
         </p>
       )}
     </div>

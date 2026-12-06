@@ -70,14 +70,6 @@ function AccountsInner() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Facebook Accounts</h1>
-          <p className="text-sm text-slate-500">
-            Har ID sirf ek dafa connect karein. Password kabhi save nahi hota — sirf
-            encrypted token software mein save ho jata hai, is liye connect ke baad
-            browser se Facebook logout kar sakte hain, posting chalti rahe gi.
-            Doosri ID ke liye dobara Connect dabayein: Facebook login dobara maangega,
-            us ID se login kar lein. Chahein to alag Chrome profile ya incognito
-            window bhi use kar sakte hain.
-          </p>
         </div>
         {data?.appConfigured ? (
           <a href="/api/auth/facebook" className={btnPrimary}>+ Connect Facebook ID</a>
@@ -88,18 +80,7 @@ function AccountsInner() {
 
       {data && !data.appConfigured && (
         <div className="rounded-xl border border-blue-300 bg-blue-50 p-5 text-sm text-blue-950">
-          <p className="text-base font-semibold">Pehle Meta keys lagayein — phir ID connect hoga</p>
-          <p className="mt-1">
-            Software complete hai, sirf aapki apni Meta App ID aur App Secret chahiye.
-            Keys khud lene ke exact steps project ki <code>SETUP-KEYS.md</code> file mein
-            Roman Urdu mein likhe hain (developers.facebook.com → Create App → Facebook
-            Login → redirect URI → App settings → Basic se App ID / App Secret).
-          </p>
-          <ol className="mt-3 list-decimal space-y-1 pl-5">
-            <li>developers.facebook.com par app banayein aur keys lein (<code>SETUP-KEYS.md</code> follow karein).</li>
-            <li>Keys yahan lagayein: <Link href="/settings" className="font-medium underline">Settings page</Link> par paste karke Save karein — ya <code>.env.local</code> mein <code>META_APP_ID</code> / <code>META_APP_SECRET</code> likh kar server restart karein.</li>
-            <li>Phir is page par <strong>Connect Facebook ID</strong> ka button aa jayega; har ID aik dafa login karke connect karein.</li>
-          </ol>
+          <p className="text-base font-semibold">Meta App ID / Secret chahiye</p>
           <div className="mt-4">
             <Link href="/settings" className={btnPrimary}>Settings mein keys lagayein →</Link>
           </div>
@@ -109,8 +90,6 @@ function AccountsInner() {
       {connected && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
           Connected <strong>{connected}</strong> — {params.get("pages") ?? "0"} Page(s) synced.
-          Next: check <Link href="/pages" className="font-medium underline">Pages</Link> defaults,
-          upload images, then create a batch.
         </div>
       )}
       {urlError && (
@@ -121,7 +100,7 @@ function AccountsInner() {
       )}
       {data?.encryptionWarning && (
         <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          <strong>Security warning:</strong> ENCRYPTION_KEY is not set (dev-only key in use). See README.
+          <strong>Security warning:</strong> ENCRYPTION_KEY set nahi hai.
         </div>
       )}
 
@@ -132,13 +111,7 @@ function AccountsInner() {
           <Shimmer />
         ) : data.accounts.length === 0 ? (
           <Empty
-            title="No Facebook ID connected yet"
-            hint={
-              data.appConfigured
-                ? "Click “Connect Facebook ID”, log in, and allow the Page permissions. Its Pages will appear automatically."
-                : "First add your Meta App ID and App Secret in Settings."
-            }
-          />
+            title="No Facebook ID connected yet"/>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
@@ -181,15 +154,6 @@ function AccountsInner() {
             </table>
           </div>
         )}
-      </Card>
-
-      <Card title="How connecting works">
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
-          <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>pages_messaging</code>, <code>pages_manage_engagement</code> (har post par message comment ke liye), <code>business_management</code> (needed for Pages inside a business portfolio). On the Page-picker step, tick every Page.</li>
-          <li>The app exchanges the login for a long-lived token (~60 days) and fetches every Page that ID manages, each with its own Page token. Tokens are encrypted before saving.</li>
-          <li>Doosri ID ke liye dobara Connect dabayein — Facebook login dobara maangega (reauthenticate), us ID se login kar lein, pehli ID logout karne ki zaroorat nahi. Token software mein save ho jata hai, connect ke baad browser se Facebook logout kar sakte hain, posting chalti rahe gi. Alag Chrome profile ya incognito window bhi chalega.</li>
-          <li>When a token expires or Facebook checkpoints the ID, status changes to “needs reconnect” — click Reconnect and log in again.</li>
-        </ol>
       </Card>
     </div>
   );

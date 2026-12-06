@@ -149,7 +149,7 @@ function StatusPill({ dark = false }: { dark?: boolean }) {
       }`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      Graph API · Pages only
+      Ready
     </span>
   );
 }
@@ -209,9 +209,6 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-medium text-white">Admin</span>
-              <span className="block truncate text-xs text-slate-400">
-                Local workspace · tokens encrypted
-              </span>
             </span>
             <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-emerald-400" title="Ready" />
           </div>
@@ -256,9 +253,6 @@ export default function Nav({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen flex-col lg:pl-[248px]">
         <div className="sticky top-0 z-20 hidden items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-6 py-3.5 backdrop-blur lg:flex">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              FB Page Poster
-            </p>
             <h1 className="truncate text-lg font-semibold leading-tight text-ink">
               {current.label}
             </h1>
@@ -277,11 +271,6 @@ export default function Nav({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
           {children}
         </main>
-
-        <footer className="border-t border-slate-200/80 bg-white/70 px-4 py-2.5 text-center text-xs text-slate-400 sm:px-6 lg:text-left">
-          FB Page Poster · Official Meta Graph API · Pages only · Runs locally, tokens stay
-          encrypted on this machine
-        </footer>
       </div>
     </div>
   );

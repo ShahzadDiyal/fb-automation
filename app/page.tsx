@@ -39,33 +39,23 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Batch posting to Facebook Pages through the official Graph API. No browser automation.
-          </p>
         </div>
         <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
       </div>
 
       {!data.appConfigured && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>Setup needed:</strong> keys lene ke steps project ki{" "}
-          <code>SETUP-KEYS.md</code> file mein hain. Meta App ID aur App Secret{" "}
-          <Link href="/settings" className="font-medium underline">Settings</Link> mein lagayein,
-          phir apni pehli Facebook ID connect karein{" "}
-          <Link href="/accounts" className="font-medium underline">Facebook Accounts</Link>.
+          <strong>Setup needed:</strong> <Link href="/settings" className="font-medium underline">Settings</Link> mein Meta App ID / Secret lagayein.
         </div>
       )}
       {data.encryptionWarning && (
         <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          <strong>Security warning:</strong> <code>ENCRYPTION_KEY</code> is not set, so tokens are
-          encrypted with a dev-only key. Set it in <code>.env.local</code> before real use
-          (see README).
+          <strong>Security warning:</strong> <code>ENCRYPTION_KEY</code> set nahi hai (<code>.env.local</code>).
         </div>
       )}
       {data.accountsNeedingReconnect > 0 && (
         <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          {data.accountsNeedingReconnect} account(s) need reconnecting — token expired or
-          checkpoint. Open <Link href="/accounts" className="font-medium underline">Facebook Accounts</Link> and click Reconnect.
+          {data.accountsNeedingReconnect} account(s) reconnect chahiye — <Link href="/accounts" className="font-medium underline">Facebook Accounts</Link>
         </div>
       )}
 
@@ -105,7 +95,6 @@ export default function DashboardPage() {
         {data.logs.length === 0 ? (
           <Empty
             title="Nothing yet"
-            hint="Connect a Facebook ID, sync its Pages, upload images, then create your first batch."
           />
         ) : (
           <ul className="divide-y divide-slate-100">

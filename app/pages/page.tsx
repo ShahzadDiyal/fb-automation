@@ -57,17 +57,12 @@ export default function PagesPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Pages</h1>
-        <p className="text-sm text-slate-500">
-          Every Page fetched from your connected IDs, grouped by ID. Enable the Pages you post to
-          and set per-Page defaults (location, WhatsApp, caption template) used in batches.
-        </p>
       </div>
 
       {data.pages.length === 0 ? (
         <Card>
           <Empty
             title="No Pages yet"
-            hint="Connect a Facebook ID first — its Pages are fetched automatically."
           />
           <div className="mt-4 text-center">
             <Link href="/accounts" className="text-sm font-medium text-brand hover:underline">
@@ -158,12 +153,6 @@ export default function PagesPage() {
           );
         })
       )}
-
-      <p className="text-sm text-slate-500">
-        Location tag note: Facebook only accepts a numeric Place ID for the tag, not free text — use "Search Place ID" above to find it, then Save defaults.
-        The name is used in captions via <code>{"{location}"}</code>. Save reusable locations in{" "}
-        <Link href="/settings" className="text-brand hover:underline">Settings</Link>.
-      </p>
     </div>
   );
 }

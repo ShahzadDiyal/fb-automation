@@ -39,7 +39,7 @@ export default function JobVerification({
   if (verification.error) {
     return (
       <p className="max-w-sm text-xs text-amber-700">
-        Location/button verify nahi ho saka (post publish ho gayi hai).
+        Verify nahi ho saka.
         {comment}
       </p>
     );

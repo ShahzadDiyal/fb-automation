@@ -16,18 +16,18 @@ interface PreviewResponse extends ImportPreview {
 
 const COLUMNS: [string, string][] = [
   ["page_name", "Connected Page ka naam, bilkul waisa jaisa Facebook par hai"],
-  ["caption", "Us ek post ka pura text. Har row ka caption dusri rows se alag rakhein, same repeat na karein"],
-  ["image_files", "Us post ki image ka exact naam (sofa-01.jpg). Har row ki image alag rakhein. 2-3 images hon to comma se naam likhein"],
-  ["location", "Us post ka ek area (Camden Town). Har row mein alag area likhein"],
-  ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
-  ["cta", "none rakhein. Get Messages/WhatsApp/Call button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Message ke liye auto_comment use karein."],
-  ["auto_comment", "yes (ya khaali) = post publish hote hi pehla comment khud lagega: 🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp wa.me link (phone diya ho to wohi number, warna default 447529661726) aur Messenger link ke saath. no = comment nahi lagega"],
-  ["comment_text", "Apna comment text. Pehli row mein likh dein to sab posts par yehi comment hoga; kisi row mein alag likha ho to us post par wohi lagega. Khaali = Settings/default comment. {whatsapp} {messenger} {page} {location} placeholders chalte hain"],
+  ["caption", "Post ka text (har row alag)"],
+  ["image_files", "Image naam, maslan sofa-01.jpg (2-3 hon to comma)"],
+  ["location", "Area, maslan Camden Town"],
+  ["place_id", "Numeric Place ID (khaali = saved)"],
+  ["cta", "none / message / whatsapp / call"],
+  ["auto_comment", "yes / no"],
+  ["comment_text", "Comment text {whatsapp} {messenger} {page} {location}"],
   ["phone", "Call / WhatsApp number"],
-  ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
-  ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],
-  ["repeat / image_tag (optional)", "Shortcut mode: ek row se kai posts, tag se images rotate. Proper tareeqa ek row = ek post hai"],
-  ["start_time (optional)", "Pehli post ka waqt (2026-12-07 09:00). Khaali = abhi start"],
+  ["gap_seconds", "Gap seconds mein, maslan 20"],
+  ["page_id", "Page ID (optional)"],
+  ["repeat / image_tag", "Optional"],
+  ["start_time", "2026-12-07 09:00 (optional)"],
 ];
 
 export default function ImportPage() {
@@ -101,22 +101,9 @@ export default function ImportPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Import (Excel / CSV / ZIP)</h1>
-        <p className="text-sm text-slate-500">
-          Ek sheet upload karein, software har row ko posts mein badal dega. Jitni IDs aur
-          Pages connected hain, sab par chalega, koi limit nahi. Preview mein pehle sab check
-          hoga. Pehle sirf queue banegi, posting tabhi start hogi jab Queue page par Run queue dabayenge.
-        </p>
       </div>
 
-      <Card title="Software sheet ko kaise samajhta hai">
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
-          <li><strong>Ek row = ek post.</strong> Har row mein us post ka Page, apna caption, apni image aur apna location likhein. <strong>Har post ka caption aur image alag rakhein, same repeat na karein.</strong></li>
-          <li>Dummy template mein <strong>40 ready rows</strong> hain: 4 Pages x 10 posts, har caption, har image (sofa-01.jpg ... wardrobe-20.jpg) aur har location alag. Aap bas apni images ko yehi naam de dein.</li>
-          <li><strong>ZIP</strong> banayein: ek folder mein sheet aur saari images exact unhi naamon ke saath rakhein jo sheet ke <code>image_files</code> mein likhe hain, phir zip karke upload karein.</li>
-          <li>Zyada Pages ke liye rows copy karke barha dein, lekin har nayi row ka <strong>caption, image aur location badal dein</strong>. Maslan 50 Pages x 10 posts = 500 rows, har row alag content ke saath, ek hi upload mein.</li>
-          <li>Preview <strong>duplicate check</strong> bhi karta hai: same caption repeat ho, ya ek Page par same image dobara aaye, to warning aa jayegi taake queue banane se pehle sheet theek kar lein. Warning par posts rukti nahi hain.</li>
-          <li>Preview mein ghalat rows (Page connected nahi, image nahi mili) alag se dikhengi aur skip ho jayengi. Sahi rows phir bhi chal sakti hain.</li>
-        </ol>
+      <Card title="Templates">
         <div className="mt-4 flex flex-wrap gap-2">
           <a className={btnPrimary} href="/templates/fb-posting-template.xlsx" download>
             Dummy Excel template (.xlsx)
@@ -128,10 +115,6 @@ export default function ImportPage() {
             Roman Urdu guide
           </a>
         </div>
-        <p className="mt-3 text-xs text-slate-500">
-          PDF ya Word file nahi chalegi, un se rows reliably nahi parhi ja sakti. Excel ya CSV
-          hi sahi format hai, images ke saath ho to ZIP.
-        </p>
       </Card>
 
       <Card title="1. File upload karein">
@@ -222,7 +205,6 @@ export default function ImportPage() {
               <div className="mt-4">
                 <Empty
                   title="Koi post nahi ban saki"
-                  hint="Upar wale maslay theek karke sheet dobara upload karein. Aam wajah: Page connected nahi, ya image_tag ki images Media Library mein nahi hain."
                 />
               </div>
             ) : (
@@ -232,9 +214,6 @@ export default function ImportPage() {
                     ? "Queue mein daal raha hai..."
                     : `3. Create Queue: ${preview.totals.totalPosts} posts ki queue banayein`}
                 </button>
-                <span className="text-sm text-slate-500">
-                  Queue banne ke baad Queue page khulega. Posting ke liye wahan Run queue dabayein; Pause / Cancel / Retry bhi wahin se hoga.
-                </span>
               </div>
             )}
           </Card>
@@ -302,10 +281,6 @@ export default function ImportPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-slate-500">
-          Pehli row mein ye naam likhein. Extra columns hon to koi masla nahi, software unhein
-          ignore kar dega. page_name ya page_id mein se ek lazmi hai.
-        </p>
       </Card>
     </div>
   );

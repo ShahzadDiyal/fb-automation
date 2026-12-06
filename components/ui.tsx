@@ -22,7 +22,7 @@ export function Card({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200/70 bg-white p-5 shadow-card">
+    <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-card ring-1 ring-white/60">
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           {title && (
@@ -74,13 +74,13 @@ export function Badge({ tone, children }: { tone: string; children: React.ReactN
 }
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#5b5bd6] px-4 py-2 text-sm font-medium text-white shadow-sm shadow-brand/25 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#5b5bd6] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/30 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 export const btnGhost =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 export const btnDanger =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-300 hover:bg-red-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 export const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm transition placeholder:text-slate-400 focus:bg-white";
+  "w-full rounded-xl border border-slate-300 bg-slate-50/80 px-3.5 py-2.5 text-sm shadow-inner transition placeholder:text-slate-400 hover:border-slate-400 focus:bg-white";
 export const labelCls = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500";
 
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {

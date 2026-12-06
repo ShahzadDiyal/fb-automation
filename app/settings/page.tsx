@@ -91,9 +91,6 @@ function SettingsInner() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Settings</h1>
-        <p className="text-sm text-slate-500">
-          Meta app credentials, defaults, saved locations and caption templates.
-        </p>
       </div>
 
       {params.get("error") && (
@@ -125,9 +122,6 @@ function SettingsInner() {
               onChange={(e) => setAppSecret(e.target.value)}
               placeholder={data.hasSecret ? "••••••••  (leave blank to keep)" : "Paste App Secret"}
               autoComplete="new-password" />
-            <p className="mt-1 text-xs text-slate-500">
-              Saved encrypted (AES-256-GCM) on the server. It is never shown again in the browser.
-            </p>
           </div>
           <div>
             <label className={labelCls}>Graph API version</label>
@@ -135,18 +129,11 @@ function SettingsInner() {
               onChange={(e) => setGraphVersion(e.target.value)} placeholder="v21.0" />
           </div>
           <div>
-            <label className={labelCls}>OAuth redirect URI (add this in Meta app → Facebook Login → Settings)</label>
+            <label className={labelCls}>OAuth redirect URI</label>
             <input className={inputCls} value={redirectUri} readOnly
               onFocus={(e) => e.target.select()} />
           </div>
         </div>
-        <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
-          <li>developers.facebook.com → My Apps → Create App (type: Business).</li>
-          <li>Add the <strong>Facebook Login</strong> product; paste the redirect URI above into Valid OAuth Redirect URIs.</li>
-          <li>Copy App ID + App Secret from App settings → Basic into the fields above and Save. Never paste the secret in chat.</li>
-          <li>App roles → Roles: add every other ID you will connect as Tester, and accept the invite on that ID.</li>
-          <li>Then connect IDs from Facebook Accounts (log out of Facebook between IDs). Full step-by-step keys guide (Roman Urdu) is in the project file <code>SETUP-KEYS.md</code>.</li>
-        </ol>
       </Card>
 
       <Card title="Posting defaults">
@@ -155,11 +142,10 @@ function SettingsInner() {
             label="Default gap between posts per Page (seconds)"
             value={gap}
             onChange={setGap}
-            hint="Create Batch mein yehi gap pehle se select hoga, wahan badal bhi sakte hain"
           />
           <div className="md:col-span-2">
             <label className={labelCls}>
-              Default comment text (sab posts par yehi comment hoga)
+              Default comment text
             </label>
             <textarea
               className={`${inputCls} min-h-24`}
@@ -167,12 +153,7 @@ function SettingsInner() {
               onChange={(e) => setDefaultCommentText(e.target.value)}
               placeholder={DEFAULT_COMMENT_TEXT}
             />
-            <p className="mt-1 text-xs text-slate-500">
-              Apna comment yahan likh kar Save kar dein, Create Batch mein yehi pehle se bhara
-              milega aur har post par yehi comment lagega. Khaali chhor dein to default message
-              lagega. {"{whatsapp}"} = WhatsApp link, {"{messenger}"} = Messenger link,{" "}
-              {"{page}"} = Page ka naam, {"{location}"} = post ki location.
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"}</p>
           </div>
           <div>
             <label className={labelCls}>Timezone</label>
@@ -188,7 +169,7 @@ function SettingsInner() {
       </Card>
 
       <Card
-        title={`Saved locations (${locations.length}) — rotated across posts in a batch`}
+        title={`Saved locations (${locations.length})`}
         action={
           <button className={btnGhost}
             onClick={() => setLocations((prev) => [...prev, { id: "", name: "", placeId: "" }])}>
@@ -198,9 +179,7 @@ function SettingsInner() {
       >
         {locations.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No saved locations yet. Add any worldwide location (Camden Town, Dubai, Karachi…)
-            with its Facebook Place ID so posts can rotate location tags. Saved locations
-            appear in suggestions everywhere.
+            No saved locations yet.
           </p>
         ) : (
           <div className="space-y-2">
@@ -209,7 +188,7 @@ function SettingsInner() {
                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <LocationAutocomplete
                   value={{ name: loc.name, placeId: loc.placeId }}
-                  placeholder="Location likhein, suggestions se select karein"
+                  placeholder="Location"
                   onChange={(next) =>
                     setLocations((prev) =>
                       prev.map((l, j) =>
@@ -218,7 +197,7 @@ function SettingsInner() {
                     )
                   }
                 />
-                <input className={inputCls} value={loc.placeId} placeholder="Facebook Place ID (numeric, for the tag)"
+                <input className={inputCls} value={loc.placeId} placeholder="Place ID"
                   onChange={(e) =>
                     setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, placeId: e.target.value } : l)))
                   } />
@@ -260,17 +239,6 @@ function SettingsInner() {
               </button>
             ))}
         </div>
-        <p className="mt-2 text-xs text-slate-500">
-          Location ka naam likhte hi worldwide suggestions aayengi (saved + built-in list +
-          map). &quot;Tag ready&quot; wali select karein to naam aur Place ID dono bhar jayenge
-          aur post par &quot;is at …&quot; wala tag lagega. Map wali suggestion se sirf naam
-          bharta hai; tag ke liye Place ID haath se likh kar yahan ek dafa save kar dein,
-          phir woh har jagah suggestion mein aayegi.
-        </p>
-        <p className="mt-3 text-xs text-slate-500">
-          The name fills {"{location}"} in captions. The Place ID is what Facebook accepts as the
-          location tag — free text alone cannot be tagged.
-        </p>
       </Card>
 
       <Card
@@ -284,8 +252,7 @@ function SettingsInner() {
       >
         {templates.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No templates yet. Save your standard sofa/wardrobe post text here with {"{location}"},
-            {" {page}"} and {"{index}"} placeholders.
+            No templates yet.
           </p>
         ) : (
           <div className="space-y-4">

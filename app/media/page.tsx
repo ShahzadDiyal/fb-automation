@@ -71,10 +71,6 @@ export default function MediaPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Media Library</h1>
-        <p className="text-sm text-slate-500">
-          Upload product images in bulk, tag them (sofas, wardrobes…), then pick them in Create
-          Batch. Exact duplicates are detected by file hash and skipped.
-        </p>
       </div>
 
       <Card title="Upload images">
@@ -129,7 +125,7 @@ export default function MediaPage() {
         ) : !data ? (
           <Shimmer rows={2} />
         ) : visible.length === 0 ? (
-          <Empty title="No images here yet" hint="Upload sofa/wardrobe photos above, then use them in Create Batch." />
+          <Empty title="No images here yet" />
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {visible.map((item) => (

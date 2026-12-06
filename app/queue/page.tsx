@@ -69,10 +69,6 @@ export default function QueuePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Queue</h1>
-          <p className="text-sm text-slate-500">
-            Live posting queue (refreshes every 5s). Nayi queue pehle ready rehti hai: Run queue
-            dabane se hi posting start hoti hai. Pause, cancel ya failed retry bhi yahin se hai.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {data.batches.some((b) => b.status === "ready") && (
@@ -89,7 +85,7 @@ export default function QueuePage() {
 
       {data.batches.length === 0 ? (
         <Card>
-          <Empty title="Queue is empty" hint="Create a batch ya import karein, queue yahan ready halat mein aayegi. Run queue dabane se posting start hogi." />
+          <Empty title="Queue is empty" />
         </Card>
       ) : (
         data.batches.map((batch) => {
@@ -104,7 +100,7 @@ export default function QueuePage() {
               action={
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={statusTone(batch.status)}>
-                    {batch.status === "ready" ? "ready — Run queue dabayein" : batch.status}
+                    {batch.status}
                   </Badge>
                   <span className="text-xs text-slate-500">
                     {c.done} done · {c.pending} waiting · {c.failed} failed
@@ -137,12 +133,7 @@ export default function QueuePage() {
               <p className="mb-3 text-xs text-slate-400">
                 Created {fmtDateTime(batch.createdAt)}
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
-                {batch.status === "ready"
-                  ? " · Queue ready hai, posting abhi start nahi hui. Run queue dabayein to posts gap ke saath jayengi" +
-                    (batch.scheduledFor
-                      ? " (schedule time par, agar wo waqt abhi aana hai)."
-                      : ".")
-                  : ""}
+                
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-left text-sm">

@@ -107,13 +107,13 @@ export default function BatchPage() {
   const bulkStatus =
     pastedDescriptions.length === 0
       ? bulkText.trim()
-        ? "Koi description nahi mili. Har description se pehle Description:1, Description:2 wali line likhein."
-        : `${neededDescriptions} descriptions chahiye hain (${postsPerPage} posts x ${selectedPages.size} Pages). Neeche paste karein.`
+        ? "Koi description nahi mili (Description:1 format)."
+        : `${neededDescriptions} descriptions chahiye hain.`
       : pastedDescriptions.length < neededDescriptions
-        ? `${pastedDescriptions.length} / ${neededDescriptions} descriptions paste hui hain, ${neededDescriptions - pastedDescriptions.length} kam hain. Baqi posts par caption template lagega.`
+        ? `${pastedDescriptions.length} / ${neededDescriptions} — ${neededDescriptions - pastedDescriptions.length} kam hain.`
         : pastedDescriptions.length > neededDescriptions
-          ? `${pastedDescriptions.length} / ${neededDescriptions} descriptions paste hui hain, ${pastedDescriptions.length - neededDescriptions} zyada hain. Sirf pehli ${neededDescriptions} use hongi, baqi ignore ho jayengi.`
-          : `${pastedDescriptions.length} / ${neededDescriptions} descriptions theek hain. "Descriptions fill karein" dabayein, sab post boxes bhar jayenge.`;
+          ? `${pastedDescriptions.length} / ${neededDescriptions} — ${pastedDescriptions.length - neededDescriptions} zyada hain.`
+          : `${pastedDescriptions.length} / ${neededDescriptions} descriptions ✓`;
 
   function toggle(setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) {
     setter((prev) => {
@@ -160,13 +160,13 @@ export default function BatchPage() {
     }
     if (sameLocation && !batchLocation.name.trim()) {
       setNotice(
-        "Pehle upar location likh kar suggestion se select karein, phir preview banayein. Sab posts par yehi location lagegi."
+        "Pehle location select karein."
       );
       return null;
     }
     const imagePool = media.filter((m) => selectedMedia.has(m.id)).map((m) => m.id);
     if (imagesPerPost > 0 && !imagePool.length) {
-      setNotice("Select at least one image, or set images per post to 0 for text-only posts.");
+      setNotice("Kam az kam ek image select karein.");
       return null;
     }
     const locations = settings?.locations ?? [];
@@ -252,12 +252,12 @@ export default function BatchPage() {
 
   function descriptionsNotice(filled: number, remaining: number, extra: number, total: number) {
     return (
-      `${filled} / ${total} post boxes mein descriptions fill ho gayi hain.` +
+      `${filled} / ${total} descriptions fill ho gayi hain.` +
       (remaining > 0
-        ? ` ${remaining} post(s) par description nahi mili, un par caption template laga hai, preview mein check kar lein.`
+        ? ` ${remaining} post(s) par caption template laga hai.`
         : "") +
-      (extra > 0 ? ` ${extra} zyada description(s) ignore ho gayi hain.` : "") +
-      ` Har caption preview mein alag se edit bhi kar sakte hain.`
+      (extra > 0 ? ` ${extra} zyada ignore.` : "") +
+      ``
     );
   }
 
@@ -278,12 +278,12 @@ export default function BatchPage() {
     const dupes = posts.length - combos.size;
     setNotice(
       bulkMsg +
-        `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s), ` +
+        `Preview ready: ${posts.length} post(s), ${chosenPages.length} Page(s), ` +
         `${combos.size} unique caption+image combination(s)` +
         (dupes > 0
-          ? `. WARNING: ${dupes} duplicate(s) - add more caption variants (saved templates + spintax {a|b|c}) or more images before running, identical posts risk spam restriction. `
+          ? `. WARNING: ${dupes} duplicate(s). `
           : ". ") +
-        `Edit any caption, location or images below, then press Create Queue. Posting tabhi start hogi jab Queue page par Run queue dabayenge.`
+        `Create Queue dabayein.`
     );
   }
 
@@ -291,7 +291,7 @@ export default function BatchPage() {
   async function onDescriptionsFile(file: File | undefined) {
     if (!file) return;
     if (!/\.(txt|md)$/i.test(file.name)) {
-      setBulkNotice("Sirf .txt ya .md file upload karein, jis mein Description:1, Description:2 format mein descriptions hon.");
+      setBulkNotice("Sirf .txt / .md file (Description:1 format).");
       return;
     }
     try {
@@ -301,18 +301,18 @@ export default function BatchPage() {
       const count = parseDescriptions(text).length;
       setBulkNotice(
         count
-          ? `File "${file.name}" se ${count} description(s) mil gayi hain. Counter check karke "Descriptions fill karein" dabayein.`
-          : `File "${file.name}" parhi gayi lekin koi description nahi mili. Har description se pehle Description:1, Description:2 wali line likhein.`
+          ? `File "${file.name}": ${count} description(s).`
+          : `File "${file.name}": koi description nahi mili (Description:1 format).`
       );
     } catch {
-      setBulkNotice("File parhi nahi ja saki, dobara try karein ya descriptions copy-paste kar dein.");
+      setBulkNotice("File parhi nahi ja saki.");
     }
   }
 
   function fillDescriptions() {
     if (!pastedDescriptions.length) {
       setBulkNotice(
-        "Pehle descriptions paste karein, har description se pehle Description:1, Description:2 wali line ho."
+        "Pehle descriptions paste karein (Description:1 format)."
       );
       return;
     }
@@ -369,17 +369,13 @@ export default function BatchPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Create Batch</h1>
-        <p className="text-sm text-slate-500">
-          Select IDs&apos; Pages → posts per Page → images → caption/location/CTA → preview → Create
-          Queue. Posting khud start nahi hogi: Queue page par Run queue dabane se hi posts jayengi, gap ke saath.
-        </p>
       </div>
 
       {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
 
       <Card title="1 · Select Pages">
         {pages.length === 0 ? (
-          <Empty title="No Pages connected" hint="Connect a Facebook ID first; its Pages will show here." />
+          <Empty title="No Pages connected" />
         ) : (
           <div className="space-y-4">
             {accounts.map((account) => {
@@ -434,13 +430,10 @@ export default function BatchPage() {
             <label className={labelCls}>CTA button</label>
             <select className={inputCls} value={cta} onChange={(e) => setCta(e.target.value as typeof cta)}>
               <option value="none">None</option>
-              <option value="message">Get messages (API par button nahi lagta, Page button use karein)</option>
-              <option value="whatsapp">WhatsApp (API par button nahi lagta, Page button use karein)</option>
-              <option value="call">Call now (API par button nahi lagta, Page button use karein)</option>
+              <option value="message">Get messages</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="call">Call now</option>
             </select>
-            <p className="mt-1 text-xs text-slate-500">
-              Send message button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Is liye neeche wala message comment use karein.
-            </p>
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">
               <input
                 type="checkbox"
@@ -450,15 +443,11 @@ export default function BatchPage() {
               />
               <span>
                 <span className="font-medium">Har post par message comment lagao</span>
-                <span className="block text-xs text-slate-500">
-                  Post publish hote hi pehla comment khud lag jayega. Neeche apna comment
-                  likh dein, sab posts par yehi comment hoga.
-                </span>
               </span>
             </label>
             <div className="mt-2">
               <label className={labelCls}>
-                Comment text (sab posts par yehi comment hoga)
+                Comment text
               </label>
               <textarea
                 className={`${inputCls} min-h-24`}
@@ -467,27 +456,20 @@ export default function BatchPage() {
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder={DEFAULT_COMMENT_TEXT}
               />
-              <p className="mt-1 text-xs text-slate-500">
-                Apna comment yahan likh dein, har post par yehi lagega. Khaali chhor dein to
-                default message lagega. {"{whatsapp}"} = WhatsApp link (set kiya hua number,
-                warna wa.me/447529661726), {"{messenger}"} = Messenger link, {"{page}"} = Page
-                ka naam, {"{location}"} = post ki location. Hamesha ke liye save karna ho to
-                Settings mein default comment text likh dein.
-              </p>
+              <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"}</p>
             </div>
           </div>
           <GapSelector
             label="Gap between posts per Page (seconds)"
             value={gapSeconds}
             onChange={setGapSeconds}
-            hint="jitna gap chahein select karein, 10 sec, 20 sec, 1 min ya custom"
           />
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
             <label className={labelCls}>
-              Location — naam likhein, worldwide suggestions aayengi (Tag ready = Place ID ke saath)
+              Location
             </label>
             <LocationAutocomplete value={batchLocation} onChange={onBatchLocationChange} />
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">
@@ -499,11 +481,6 @@ export default function BatchPage() {
               />
               <span>
                 <span className="font-medium">Sab posts par yehi location lagao</span>
-                <span className="block text-xs text-slate-500">
-                  Tick kar dein to har post mein alag location dene ki zaroorat nahi, upar select
-                  ki hui location sab posts par lagegi. Tick na karein to saved locations rotate
-                  hongi aur har post ki location preview mein alag badal sakte hain.
-                </span>
               </span>
             </label>
           </div>
@@ -511,7 +488,7 @@ export default function BatchPage() {
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
-            <label className={labelCls}>Caption template — placeholders {"{location}"} {"{page}"} {"{index}"}, variants {"{a|b|c}"}</label>
+            <label className={labelCls}>Caption template {"{location}"} {"{page}"} {"{index}"} {"{a|b|c}"}</label>
             {(settings?.templates.length ?? 0) > 0 && (
               <select className={`${inputCls} mb-2`} defaultValue=""
                 onChange={(e) => {
@@ -529,23 +506,17 @@ export default function BatchPage() {
                 <input type="checkbox" className="h-4 w-4 accent-[#1877f2]"
                   checked={rotateTemplates}
                   onChange={(e) => setRotateTemplates(e.target.checked)} />
-                Rotate all {settings!.templates.length} saved templates across posts
-                (recommended for many Pages - every post gets a different caption)
+                Rotate saved templates ({settings!.templates.length})
               </label>
             )}
             <textarea className={`${inputCls} min-h-36`} value={template}
               onChange={(e) => setTemplate(e.target.value)}
               placeholder={"🛋️ Sofas available in {location}!\nFree UK delivery · Cash on delivery\n📲 Call / WhatsApp +44 7529 661726"} />
-            <p className="mt-1 text-xs text-slate-500">
-              {sameLocation
-                ? `Sab posts par ek hi location lagegi: ${batchLocation.name || "(upar select karein)"}.`
-                : `Locations rotate from your saved list in Settings (${settings?.locations.length ?? 0} saved). No saved locations = each Page's default location is used. Ek hi location sab par chahiye to upar wala checkbox tick karein.`}
-            </p>
           </div>
 
           <div>
             <label className={labelCls}>
-              Images for this batch ({selectedMedia.size} selected) — auto-rotated across posts
+              Images ({selectedMedia.size} selected)
             </label>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {["all", ...mediaTags].map((t) => (
@@ -565,7 +536,7 @@ export default function BatchPage() {
               </button>
             </div>
             {media.length === 0 ? (
-              <Empty title="Media Library is empty" hint="Upload images first, then come back." />
+              <Empty title="Media Library is empty" />
             ) : (
               <div className="grid max-h-72 grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
                 {visibleMedia.map((m) => (
@@ -584,18 +555,13 @@ export default function BatchPage() {
                 ))}
               </div>
             )}
-            <p className="mt-1 text-xs text-slate-500">
-              Need more images? <Link href="/media" className="text-brand hover:underline">Open Media Library</Link>.
-              Per-post images can be changed manually in the preview.
-            </p>
+            <p className="mt-1 text-xs text-slate-500"><Link href="/media" className="text-brand hover:underline">Media Library</Link></p>
           </div>
         </div>
 
         <div className="mt-4">
           <label className={labelCls}>
-            Descriptions paste karein (Description:1, Description:2 ...) —{" "}
-            {neededDescriptions} descriptions chahiye hain ({postsPerPage} posts x{" "}
-            {selectedPages.size} Pages)
+            Descriptions (Description:1, Description:2 ...) — {neededDescriptions} chahiye
           </label>
           <textarea
             className={`${inputCls} min-h-44`}
@@ -639,14 +605,6 @@ export default function BatchPage() {
             </p>
           </div>
           {bulkNotice && <p className="mt-1 text-sm text-slate-600">{bulkNotice}</p>}
-          <p className="mt-1 text-xs text-slate-500">
-            Copy-paste bhi kar sakte hain aur .txt/.md file bhi upload kar sakte hain, dono ka format ek hi hai. Format: har description se pehle alag line mein <b>Description:1</b>, phir us post ka
-            pura text, phir <b>Description:2</b> aur doosri post ka text, isi tarah aakhir tak.
-            Fill dabane se sab post boxes tartib se bhar jayenge, har caption preview mein alag se
-            edit bhi ho sakta hai. Descriptions kam hon to baqi posts par upar wala caption
-            template lagega. {"{location}"} {"{page}"} {"{index}"} placeholders pasted
-            descriptions mein bhi chalenge.
-          </p>
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-4">
@@ -654,7 +612,7 @@ export default function BatchPage() {
             <label className={labelCls}>When</label>
             <select className={inputCls} value={scheduleMode}
               onChange={(e) => setScheduleMode(e.target.value as typeof scheduleMode)}>
-              <option value="now">Publish now (queue starts immediately)</option>
+              <option value="now">Publish now</option>
               <option value="later">Schedule start time</option>
             </select>
           </div>
@@ -728,7 +686,7 @@ export default function BatchPage() {
                     </div>
                     <div>
                       <label className={labelCls}>
-                        Location — naam likhein, suggestions se select karein
+                        Location
                       </label>
                       <LocationAutocomplete
                         value={{ name: post.locationName, placeId: post.placeId }}
@@ -745,12 +703,11 @@ export default function BatchPage() {
                       />
                       {sameLocation ? (
                         <p className="mt-1 text-xs text-slate-500">
-                          Sab posts par yehi location hai: {batchLocation.name || "—"} (upar wale
-                          checkbox se badlein)
+                          Sab posts: {batchLocation.name || "—"}
                         </p>
                       ) : (
                         <div className="mt-2">
-                          <label className={labelCls}>Place ID (tag, suggestion se khud bhar jata hai)</label>
+                          <label className={labelCls}>Place ID</label>
                           <input className={inputCls} value={post.placeId} placeholder="optional"
                             onChange={(e) =>
                               setPreview((prev) =>
