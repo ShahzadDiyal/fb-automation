@@ -73,6 +73,7 @@ export const IMPORT_COLUMNS = [
   "image_tag",
   "images_per_post",
   "locations",
+  "place_id",
   "cta",
   "phone",
   "gap_seconds",
@@ -99,6 +100,8 @@ const HEADER_ALIASES: Record<string, string> = {
   photosperpost: "images_per_post",
   locations: "locations", location: "locations", areas: "locations",
   area: "locations", cities: "locations", city: "locations",
+  placeid: "place_id", placeids: "place_id", locationid: "place_id",
+  locationids: "place_id", fbplaceid: "place_id",
   cta: "cta", button: "cta", action: "cta", calltoaction: "cta",
   phone: "phone", whatsapp: "phone", whatsappnumber: "phone", number: "phone",
   contact: "phone", mobile: "phone",
@@ -408,6 +411,13 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
       if (!Number.isFinite(n) || n < 0) err(`gap_seconds "${f.gap_seconds}" sahi number nahi hai.`);
       else gapSeconds = Math.min(86_400, Math.round(n));
     }
+    // Location tag IDs: place_id column (one ID, or comma list rotating
+    // with locations). Blank = saved-location / Page-default Place ID.
+    const placeIds = splitList(f.place_id ?? "");
+    for (const pid of placeIds) {
+      if (!/^\d+$/.test(pid))
+        warn(`place_id "${pid}" numeric nahi lagta. Location tag ke liye sirf numbers wali Facebook Place ID chahiye (Settings mein "Search Place ID" se mil jayegi), warna tag nahi lagega.`);
+    }
     if (gapSeconds < 10 && repeat > 1)
       warn(`gap_seconds ${gapSeconds} hai, posts foran ek ke baad ek jayengi. Spam restriction ka risk hai, lekin gap aap ki marzi hai, software rokega nahi.`);
 
@@ -503,9 +513,10 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
       const locationName = locations.length
         ? locations[i % locations.length]
         : page.defaults.locationName || "";
-      const placeId =
-        placeByLocation.get(locationName.trim().toLowerCase()) ??
-        (locationName === page.defaults.locationName ? page.defaults.placeId : "");
+      const placeId = placeIds.length
+        ? placeIds[i % placeIds.length]
+        : placeByLocation.get(locationName.trim().toLowerCase()) ??
+          (locationName === page.defaults.locationName ? page.defaults.placeId : "");
       const pageIndex = pagePostCount.get(page.id) ?? 0;
       pagePostCount.set(page.id, pageIndex + 1);
 

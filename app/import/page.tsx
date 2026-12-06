@@ -23,6 +23,7 @@ const COLUMNS: [string, string][] = [
   ["image_tag", "Ya Media Library ka tag/folder (sofas, wardrobes), images khud rotate hongi"],
   ["images_per_post", "Har post mein kitni images (0-10). Khaali = 1"],
   ["locations", "Areas comma se alag (Camden Town, Brixton, Stratford), har post par agla area"],
+  ["place_id", "Location tag ki numeric Facebook Place ID (comma list rotate hogi). Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
   ["cta", "none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega"],
   ["phone", "WhatsApp / call number (cta whatsapp ya call ho to)"],
   ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (10, 20, 60 jitna chahein). Purani sheet ka gap_minutes bhi chalega"],

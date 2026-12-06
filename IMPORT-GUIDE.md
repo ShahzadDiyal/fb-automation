@@ -32,6 +32,7 @@ badal / barha dein.
 | `image_tag` | Ya phir ye: Media Library ka tag / ZIP ke folder ka naam, maslan `sofas`. Us tag ki saari images rotate hongi, aur har Page alag image se start karega |
 | `images_per_post` | Har post mein kitni images (0 se 10). Khaali = 1 |
 | `locations` | Areas comma se alag: `Camden Town, Brixton, Stratford`. Har post par agla area use hoga |
+| `place_id` | Location **tag** ke liye numeric Facebook Place ID. Ek ID likhein ya comma se list, locations ke saath rotate hogi. Khaali chhoda to Settings mein saved location / Page default ki Place ID lagegi. ID dhoondne ke liye software mein Settings → Saved locations mein **Search Place ID** use karein, naam search karke result select karein |
 | `cta` | Button: `none`, `message`, `whatsapp` ya `call`. **Khaali chhoda to har post par Get Messages khud lag jayega** |
 | `phone` | WhatsApp / call number, maslan `+44 7529 661726` |
 | `gap_seconds` | Ek Page ki posts ke darmiyan gap **seconds** mein. `10` matlab har post 10 second baad, `20` matlab 20 second, `60` matlab 1 minute. Jitna chahein likhein. Purani sheet ka `gap_minutes` bhi chalega (wo minute samjha jayega) |

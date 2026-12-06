@@ -182,7 +182,7 @@ function AccountsInner() {
 
       <Card title="How connecting works">
         <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
-          <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>business_management</code> (needed for Pages inside a business portfolio). On the Page-picker step, tick every Page.</li>
+          <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>pages_messaging</code> (Get Messages button ke liye), <code>business_management</code> (needed for Pages inside a business portfolio). On the Page-picker step, tick every Page.</li>
           <li>The app exchanges the login for a long-lived token (~60 days) and fetches every Page that ID manages, each with its own Page token. Tokens are encrypted before saving.</li>
           <li>Repeat for the next ID. If Facebook keeps you logged in as the previous ID, log out first or use a private/incognito window.</li>
           <li>When a token expires or Facebook checkpoints the ID, status changes to “needs reconnect” — click Reconnect and log in again.</li>

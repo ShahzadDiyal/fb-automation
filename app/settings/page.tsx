@@ -6,6 +6,7 @@ import {
   Badge, Card, Shimmer, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
+import PlaceSearch from "@/components/PlaceSearch";
 
 interface SettingsData {
   appId: string;
@@ -179,7 +180,8 @@ function SettingsInner() {
         ) : (
           <div className="space-y-2">
             {locations.map((loc, i) => (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <div key={i} className="space-y-2 rounded-xl border border-slate-200 p-3">
+               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <input className={inputCls} value={loc.name} placeholder="Location name, e.g. Camden Town, London"
                   onChange={(e) =>
                     setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, name: e.target.value } : l)))
@@ -192,6 +194,15 @@ function SettingsInner() {
                   onClick={() => setLocations((prev) => prev.filter((_, j) => j !== i))}>
                   Remove
                 </button>
+               </div>
+               <PlaceSearch
+                 initialQuery={loc.name}
+                 onPick={(place) =>
+                   setLocations((prev) =>
+                     prev.map((l, j) => (j === i ? { ...l, name: place.name, placeId: place.id } : l))
+                   )
+                 }
+               />
               </div>
             ))}
           </div>

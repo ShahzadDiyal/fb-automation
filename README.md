@@ -67,9 +67,12 @@ in with your main Facebook ID (the one that owns/manages the Pages):
    Dashboard → **Customize** the **Manage everything on your Page** use
    case → **Permissions and features** → **Add**
    `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
-   and `business_management` (for Pages inside a business portfolio)
-   until all three show as Added. Development mode + Tester roles need no
-   App Review.
+   `pages_messaging` (required for the Get Messages button), and
+   `business_management` (for Pages inside a business portfolio)
+   until all show as Added / Ready for testing. Development mode + Tester
+   roles need no App Review. **Already-connected IDs must Reconnect once**
+   after adding `pages_messaging`, or their old token cannot add the
+   button.
 6. Left menu: **App settings → Basic**. You will see **App ID** and
    **App Secret** (click **Show** for the secret). These are your keys.
    Never paste the App Secret in chat, WhatsApp, or GitHub.
@@ -86,7 +89,7 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 9. Also set `ENCRYPTION_KEY` in `.env.local` before connecting real IDs
    (generation command above), then restart `npm run dev`.
 10. Go to **Facebook Accounts → Connect Facebook ID** → log in with the first
-   ID → allow the three Page permissions. Its Pages appear automatically.
+   ID → allow all the Page permissions (incl. `pages_messaging`). Its Pages appear automatically.
    Repeat per ID — log out of Facebook between IDs, or use a
    private/incognito window, so the correct ID connects each time.
 11. First test: upload 1 image, create a batch of **1 post on 1 Page** with
@@ -141,7 +144,11 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 
 - **Pages only.** Personal profiles, Groups and **Marketplace listings have no
   official publishing API**. This software cannot post Marketplace listings.
-- **Location tag needs a numeric Facebook Place ID.** Free text like
+- **Location tag needs a numeric Facebook Place ID.** Use the
+  **Search Place ID** helper in Settings → Saved locations or Pages →
+  Page defaults (searches Facebook Places near London with a connected
+  ID's token), or put IDs in the import sheet's `place_id` column.
+  Free text like
   "Camden Town" cannot be tagged via the API; the name is used in captions via
   `{location}`, and the Place ID (saved per location in Settings) is sent as
   the `place` parameter. Verify each Place ID with one test post first.
@@ -181,6 +188,7 @@ it into that many posts:
 | `image_tag` | Or a Media Library tag/folder, rotated, offset per Page |
 | `images_per_post` | 0-10 (default 1) |
 | `locations` | Comma-separated areas, rotated across repeats |
+| `place_id` | Numeric Facebook Place ID(s) for the location tag, comma-separated, rotated with `locations`. Blank = saved-location / Page-default Place ID (find IDs with Search Place ID in Settings) |
 | `cta` | `none` / `message` / `whatsapp` / `call` (blank = Get Messages on every post) |
 | `phone` | Number for whatsapp/call |
 | `gap_seconds` | Spacing between posts on the same Page, in seconds (10, 20, 60, ...). Legacy `gap_minutes` sheets still work |

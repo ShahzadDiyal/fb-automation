@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, api, btnGhost, inputCls, labelCls, statusTone, usePolling,
 } from "@/components/ui";
+import PlaceSearch from "@/components/PlaceSearch";
 
 interface PageRow {
   id: string;
@@ -139,6 +140,12 @@ export default function PagesPage() {
                             onChange={(e) => set({ captionTemplate: e.target.value })} />
                         </div>
                       </div>
+                      <div className="mt-3">
+                        <PlaceSearch
+                          initialQuery={d.locationName}
+                          onPick={(place) => set({ locationName: place.name, placeId: place.id })}
+                        />
+                      </div>
                       <div className="mt-3 flex items-center gap-3">
                         <button className={btnGhost} onClick={() => saveDefaults(page)}>Save defaults</button>
                         {savedId === page.id && <span className="text-sm text-emerald-700">Saved ✓</span>}
@@ -153,7 +160,7 @@ export default function PagesPage() {
       )}
 
       <p className="text-sm text-slate-500">
-        Location tag note: Facebook only accepts a numeric Place ID for the tag, not free text.
+        Location tag note: Facebook only accepts a numeric Place ID for the tag, not free text — use "Search Place ID" above to find it, then Save defaults.
         The name is used in captions via <code>{"{location}"}</code>. Save reusable locations in{" "}
         <Link href="/settings" className="text-brand hover:underline">Settings</Link>.
       </p>

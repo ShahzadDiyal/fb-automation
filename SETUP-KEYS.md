@@ -81,16 +81,22 @@ karna kafi nahi hota. Ye karein:
    mutabiq **Manage everything on your Page** select karein, phir is guide
    ke Step 2 (Facebook Login) aur Step 3 (Redirect URI) nayi app par
    dobara karein, aur nayi App ID/Secret software mein lagayein.
-3. Use case par **Customize** → **Permissions and features** mein in teenon
-   ke samne **Add** dabayein, jab tak teeno **Added** na show hon:
+3. Use case par **Customize** → **Permissions and features** mein in sab
+   ke samne **Add** dabayein, jab tak sab **Added / Ready for testing**
+   na show hon:
    - `pages_show_list`
    - `pages_read_engagement`
    - `pages_manage_posts`
+   - `pages_messaging` (post par **Get Messages** button ke liye lazmi hai;
+     is ke baghair button nahi lagega, post button ke baghair jayegi)
    - `business_management` (business portfolio wale Pages ke liye)
 4. Save karein. Apni aur Tester IDs ke liye Development mode mein App Review
    ki zaroorat nahi.
 5. Software mein **Facebook Accounts → Connect** dobara karein aur permission
-   screen par teenon permissions tick rehne dein.
+   screen par saari permissions tick rehne dein. **Jo IDs pehle se connect
+   hain, unhein bhi ek dafa Reconnect karna hoga**, warna un ke purane
+   token mein `pages_messaging` nahi hoga aur Get Messages button nahi
+   lagega.
 
 ## Step 4 — App ID aur App Secret lein
 
@@ -119,7 +125,7 @@ Main ID (jis se app banayi) pehle se Admin hai — usay add karne ki zaroorat na
 
 ## Step 6 — Permissions samajh lein
 
-ID connect karte waqt Facebook teen permissions maangega, teeno **Allow** karni
+ID connect karte waqt Facebook ye permissions maangega, sab **Allow** karni
 hain:
 
 | Permission | Kaam |
@@ -127,6 +133,8 @@ hain:
 | `pages_show_list` | ID ke tamam Pages ki list lena |
 | `pages_read_engagement` | Page ki basic maloomat parhna |
 | `pages_manage_posts` | Page par post publish karna |
+| `pages_messaging` | Post par Get Messages button lagana |
+| `business_management` | Business portfolio wale Pages lena |
 
 **App Review note:** Jab tak sirf aapki apni IDs (Admin/Tester) connect hoti
 hain, App Review ki zaroorat **nahi**. Agar kabhi aisi ID connect karni ho jo
@@ -192,7 +200,7 @@ META_APP_SECRET=aapka-app-secret
 ## Step 9 — Pehli ID connect karein aur test karein
 
 1. **Facebook Accounts** page kholein → **Connect Facebook ID** dabayein.
-2. Facebook login khulega — us ID se login karein aur teenon permissions
+2. Facebook login khulega — us ID se login karein aur saari permissions
    **Allow** karein.
 3. Wapas software mein aa jayenge aur us ID ke tamam Pages khud sync ho
    jayenge. **Pages** menu mein check kar lein.
@@ -212,11 +220,11 @@ META_APP_SECRET=aapka-app-secret
 |---|---|
 | "URL blocked" / redirect URI mismatch | Step 3 wali line dobara check karein — bilkul `http://localhost:3000/api/auth/facebook/callback` honi chahiye, aakhir mein slash na ho. Save Changes dabana na bhoolein. |
 | ID connect nahi hoti / "app not set up" | Wo ID app ki Tester nahi hai ya invite accept nahi kiya. Step 5 dobara karein. |
-| Permission denied | Connect karte waqt teenon permissions Allow karein. Agar pehle mana kar diya tha to Facebook Settings → Apps and websites se app remove karke dobara connect karein. |
+| Permission denied | Connect karte waqt saari permissions Allow karein. Agar pehle mana kar diya tha to Facebook Settings → Apps and websites se app remove karke dobara connect karein. |
 | Checkpoint / ID lock | Us ID ko pehle apne phone/device par Facebook app se unlock karein, phir software mein Reconnect karein. |
 | Token expired (taqreeban 60 din baad) | Facebook Accounts mein us ID par **Reconnect** dabayein aur dobara login karein. |
 | Post ho gayi lekin Get Messages/WhatsApp button nahi aaya | Ye Facebook API ki limit hai — History mein warning likhi hogi. Caption mein WhatsApp number hi reliable tareeqa hai. |
-| Location tag nahi laga | Tag ke liye numeric **Place ID** chahiye (Settings → Saved locations). Sirf naam caption mein aata hai. |
+| Location tag nahi laga | Tag ke liye numeric **Place ID** chahiye, sirf naam caption mein aata hai. Settings → Saved locations ya Pages → Page defaults mein **Search Place ID** se naam search karke ID select karein, phir Save karein. Excel mein `place_id` column bhi use ho sakta hai. |
 
 ## Yaad rakhein
 

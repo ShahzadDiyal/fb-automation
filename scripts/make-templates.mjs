@@ -10,7 +10,7 @@ const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "p
 // "section" is only a label for humans; the software ignores extra columns.
 const HEADERS = [
   "section", "page_name", "page_id", "repeat", "caption", "image_files",
-  "image_tag", "images_per_post", "locations", "cta", "phone", "gap_seconds",
+  "image_tag", "images_per_post", "locations", "place_id", "cta", "phone", "gap_seconds",
   "start_time",
 ];
 
@@ -63,6 +63,7 @@ const perPostRows = SOFA_TYPES.map((type, i) => [
   "",
   i === 2 ? 2 : 1, // ek post mein 2 images ki misaal (1, 2 ya 3 ho sakti hain)
   AREAS[i],
+  "", // place_id khaali = Settings wali saved Place ID lagegi
   "", // cta khaali = Get Messages khud lag jayega
   PHONE,
   20,
@@ -70,10 +71,10 @@ const perPostRows = SOFA_TYPES.map((type, i) => [
 ]);
 
 const ROWS = [
-  ["A: Repeat mode", "Royal Sofas UK", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Wardrobes UK", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Sofas London", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "message", PHONE, 20, ""],
-  ["A: Repeat mode", "Royal Wardrobes London", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Sofas UK", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "", "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Wardrobes UK", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "", "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Sofas London", "", 10, SOFA_CAPTION, "", "sofas", 1, LOCATIONS, "", "message", PHONE, 20, ""],
+  ["A: Repeat mode", "Royal Wardrobes London", "", 10, WARDROBE_CAPTION, "", "wardrobes", 1, LOCATIONS, "", "message", PHONE, 20, ""],
   ...perPostRows,
   [
     "C: Exact mode", "Royal Sofas UK", "", 1,
@@ -84,7 +85,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "sofa-grey-3-seater.jpg, sofa-grey-2-seater.jpg", "", 2,
-    "Camden Town", "whatsapp", PHONE, 20, "",
+    "Camden Town", "", "whatsapp", PHONE, 20, "",
   ],
   [
     "C: Exact mode", "Royal Wardrobes London", "", 1,
@@ -95,7 +96,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "wardrobe-sliding-mirror.jpg", "", 1,
-    "Brixton", "message", PHONE, 20, "",
+    "Brixton", "", "message", PHONE, 20, "",
   ],
   [
     "C: Exact mode", "Royal Sofas London", "", 1,
@@ -106,7 +107,7 @@ const ROWS = [
       `📲 Call / WhatsApp ${PHONE}`,
     ].join("\n"),
     "verona-u-shape-sofa.jpg", "", 1,
-    "Stratford", "message", PHONE, 20, "",
+    "Stratford", "", "message", PHONE, 20, "",
   ],
 ];
 
@@ -120,6 +121,7 @@ const GUIDE = [
   ["image_tag", "image_files ki jagah ye use karein: Media Library ka tag ya ZIP ke folder ka naam. Maslan sofas likha to sofas tag ki saari images rotate hongi. Har Page ko alag image se start milega."],
   ["images_per_post", "Har post mein kitni images. 1, 2, 3... zyada se zyada 10. 0 likha to sirf text post."],
   ["locations", "Areas comma se alag likhein. Har post par agla area use hoga. Maslan: Camden Town, Brixton, Stratford"],
+  ["place_id", "Location TAG ke liye numeric Facebook Place ID. Ek ID ya comma list (locations ke saath rotate hogi). Khaali chhoda to Settings mein saved location ki Place ID lagegi. ID dhoondne ke liye software mein Settings -> Saved locations mein Search Place ID use karein."],
   ["cta", "Post ke neeche wala button: none, message, whatsapp ya call. Khaali chhoda to har post par Get Messages khud lag jayega."],
   ["phone", "WhatsApp ya call ka number. Maslan: +44 7529 661726"],
   ["gap_seconds", "Ek Page ki do posts ke darmiyan kitne SECOND ka gap. 10 matlab 10 second, 20 matlab 20 second, 60 matlab 1 minute. Jitna chahein likhein."],
@@ -141,7 +143,7 @@ for (const row of ROWS) ws.addRow(row);
 ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
 ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1877F2" } };
 ws.views = [{ state: "frozen", ySplit: 1 }];
-const widths = [18, 24, 18, 9, 60, 38, 14, 15, 50, 12, 18, 13, 18];
+const widths = [18, 24, 18, 9, 60, 38, 14, 15, 50, 18, 12, 18, 13, 18];
 widths.forEach((w, i) => (ws.getColumn(i + 1).width = w));
 for (let r = 2; r <= ROWS.length + 1; r++) {
   ws.getRow(r).height = 90;

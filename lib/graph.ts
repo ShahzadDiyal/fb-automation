@@ -12,10 +12,12 @@ import type { CtaType, Job, MediaItem } from "./types";
  * - Pages only. Personal profiles, Groups and Marketplace listings
  *   have no official publishing API.
  * - Location tag needs a Facebook Place ID (`place` param), not free text.
- * - A per-post CTA button (Get messages / WhatsApp / Call) is a composer /
- *   Business Suite feature; the Graph API does not guarantee it on organic
- *   posts. We try it when selected and, if Graph rejects it, retry once
- *   without it and surface a clear warning on the job.
+ * - A per-post CTA button (Get messages / WhatsApp / Call) needs the
+ *   pages_messaging permission on the token and must go on the /feed edge
+ *   (the /photos edge rejects call_to_action with error #10). With a CTA
+ *   selected, images are uploaded unpublished and attached to a feed post.
+ *   If Graph still rejects the button, retry once without it and surface a
+ *   clear warning on the job.
  */
 
 export interface MetaConfig {
@@ -245,13 +247,83 @@ export async function fetchUserPages(userToken: string): Promise<GraphPage[]> {
   return [...byId.values()];
 }
 
+/* ---------------- Place search (location tag IDs) ---------------- */
+
+export interface PlaceResult {
+  id: string;
+  name: string;
+  location: string | null; // "City, Country" summary when Facebook gives it
+  category: string | null;
+}
+
+function toPlaceResult(raw: Record<string, unknown>): PlaceResult {
+  const loc = (raw.location ?? {}) as Record<string, unknown>;
+  const parts = [loc.city, loc.country].filter(
+    (v): v is string => typeof v === "string" && v.length > 0
+  );
+  return {
+    id: String(raw.id),
+    name: String(raw.name ?? raw.id),
+    location: parts.length ? parts.join(", ") : null,
+    category: typeof raw.category === "string" ? raw.category : null,
+  };
+}
+
+/**
+ * Find Facebook Place/Page IDs for a location name (e.g. "Camden Town"),
+ * biased to London. The numeric ID is what the `place` post parameter
+ * accepts as a location tag; free text cannot be tagged.
+ * Tries type=place first, then type=page if that errors or finds nothing.
+ */
+export async function searchPlaces(
+  userToken: string,
+  query: string
+): Promise<PlaceResult[]> {
+  const attempts: Record<string, string>[] = [
+    {
+      type: "place",
+      q: query,
+      fields: "id,name,location,category",
+      center: "51.5074,-0.1278", // London
+      distance: "50000",
+      limit: "10",
+      access_token: userToken,
+    },
+    {
+      type: "page",
+      q: query,
+      fields: "id,name,location,category",
+      limit: "10",
+      access_token: userToken,
+    },
+  ];
+  let lastError: Error | null = null;
+  for (const params of attempts) {
+    try {
+      const json = await graphFetch(graphUrl("search", params));
+      const data = Array.isArray(json.data) ? json.data : [];
+      const results = (data as Record<string, unknown>[])
+        .filter((raw) => raw.id)
+        .map(toPlaceResult);
+      if (results.length) return results;
+    } catch (e) {
+      lastError = e instanceof Error ? e : new Error(String(e));
+    }
+  }
+  if (lastError) throw lastError;
+  return [];
+}
+
 /* ---------------- Publishing ---------------- */
 
 function ctaPayload(cta: CtaType, whatsapp: string): string | null {
   const digits = whatsapp.replace(/[^\d]/g, "");
   switch (cta) {
     case "message":
-      return JSON.stringify({ type: "MESSAGE_PAGE" });
+      return JSON.stringify({
+        type: "MESSAGE_PAGE",
+        value: { app_destination: "MESSENGER" },
+      });
     case "whatsapp":
       return JSON.stringify({
         type: "WHATSAPP_MESSAGE",
@@ -294,9 +366,10 @@ export interface PublishOptions {
 
 /**
  * Publish one job to its Page.
- * 0 images  -> POST /{page}/feed
- * 1 image   -> POST /{page}/photos (caption = message)
- * 2-10 imgs -> upload each unpublished, then /feed with attached_media
+ * 0 images       -> POST /{page}/feed
+ * 1 image, no CTA -> POST /{page}/photos (caption = message)
+ * CTA or 2-10 imgs -> upload each unpublished, then /feed with
+ *                     attached_media (+ call_to_action when selected)
  */
 export async function publishJob(
   job: Job,
@@ -358,7 +431,7 @@ export async function publishJob(
       });
       return String(json.id);
     });
-  } else if (mediaItems.length === 1) {
+  } else if (mediaItems.length === 1 && !cta) {
     postId = await withCtaFallback(async (includeCta) => {
       const form = imageFormData(mediaItems[0]);
       form.append("caption", job.caption);
