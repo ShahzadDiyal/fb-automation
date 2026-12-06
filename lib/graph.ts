@@ -3,6 +3,9 @@ import path from "path";
 import { decrypt } from "./crypto";
 import { readStore, UPLOADS_DIR } from "./store";
 import type { CtaType, Job, MediaItem } from "./types";
+import { DEFAULT_WHATSAPP_DIGITS, renderCommentText } from "./comment";
+
+export { DEFAULT_WHATSAPP_DIGITS };
 
 /**
  * Meta Graph API client. Server-only: tokens and the App Secret
@@ -503,21 +506,20 @@ export async function publishJob(
 
 /* ---------------- Auto first comment (message entry) ---------------- */
 
-/** Default WhatsApp number (+44 7529 661726) jab koi phone set na ho. */
-export const DEFAULT_WHATSAPP_DIGITS = "447529661726";
-
 /**
- * Comment text: attractive short message + WhatsApp link hamesha
+ * Comment text: user ka apna likha hua text (sab posts par yehi),
+ * khaali ho to default attractive message + WhatsApp link
  * (batch/import/Page default ka number, warna default +44 7529 661726)
- * + Messenger link.
+ * + Messenger link. Placeholders: {whatsapp} {messenger} {page} {location}.
  */
-export function messageCommentText(pageId: string, whatsapp: string): string {
-  const digits = whatsapp.replace(/[^\d]/g, "") || DEFAULT_WHATSAPP_DIGITS;
-  return (
-    `🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery, ` +
-    `pehle check karein phir pay karein! ` +
-    `📲 WhatsApp: https://wa.me/${digits} · Messenger: https://m.me/${pageId}`
-  );
+export function messageCommentText(
+  pageId: string,
+  whatsapp: string,
+  template?: string,
+  pageName?: string,
+  locationName?: string
+): string {
+  return renderCommentText(template, { pageId, whatsapp, pageName, locationName });
 }
 
 /**

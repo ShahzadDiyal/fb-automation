@@ -20,6 +20,7 @@ export interface Settings {
   timezone: string;
   locations: SavedLocation[];
   templates: CaptionTemplate[];
+  defaultCommentText?: string; // auto first comment; blank = built-in default
 }
 
 export type AccountStatus = "connected" | "needs_reconnect" | "error";
@@ -82,6 +83,7 @@ export interface Batch {
   gapSeconds: number;
   cta: CtaType;
   autoComment?: boolean; // first comment with m.me/WhatsApp links (default ON)
+  commentText?: string; // user ka apna comment text, sab posts par yehi
   scheduledFor: string | null;
   total: number;
 }
@@ -118,6 +120,7 @@ export interface Job {
   cta: CtaType;
   whatsapp: string;
   autoComment?: boolean; // undefined = ON (jobs created before this feature)
+  commentText?: string; // khaali = default message; {whatsapp} {messenger} {page} {location} chalte hain
   runAfter: string; // ISO; queue will not run before this (schedule + gap spacing)
   status: JobStatus;
   attempts: number;

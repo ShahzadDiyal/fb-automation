@@ -26,6 +26,7 @@ function defaultStore(): Store {
       timezone: "Asia/Karachi",
       locations: [],
       templates: [],
+      defaultCommentText: "",
     },
     accounts: [],
     pages: [],

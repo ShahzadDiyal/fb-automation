@@ -8,6 +8,7 @@ import {
 import GapSelector from "@/components/GapSelector";
 import PlaceSearch from "@/components/PlaceSearch";
 import LocationAutocomplete from "@/components/LocationAutocomplete";
+import { DEFAULT_COMMENT_TEXT } from "@/lib/comment";
 
 interface SettingsData {
   appId: string;
@@ -18,6 +19,7 @@ interface SettingsData {
   timezone: string;
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
+  defaultCommentText?: string;
   encryptionWarning: boolean;
   appUrl: string;
 }
@@ -32,6 +34,7 @@ function SettingsInner() {
   const [timezone, setTimezone] = useState("Asia/Karachi");
   const [locations, setLocations] = useState<SettingsData["locations"]>([]);
   const [templates, setTemplates] = useState<SettingsData["templates"]>([]);
+  const [defaultCommentText, setDefaultCommentText] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,6 +48,7 @@ function SettingsInner() {
         setTimezone(s.timezone);
         setLocations(s.locations);
         setTemplates(s.templates);
+        setDefaultCommentText(s.defaultCommentText ?? "");
       })
       .catch((e) => setNotice(e instanceof Error ? e.message : "Failed to load settings"));
   }, []);
@@ -63,6 +67,7 @@ function SettingsInner() {
           timezone,
           locations,
           templates,
+          defaultCommentText,
         }),
       });
       setAppSecret("");
@@ -70,6 +75,7 @@ function SettingsInner() {
       setData(fresh);
       setLocations(fresh.locations);
       setTemplates(fresh.templates);
+      setDefaultCommentText(fresh.defaultCommentText ?? "");
       setNotice("Settings saved. App Secret is stored encrypted on the server only.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Save failed");
@@ -151,6 +157,23 @@ function SettingsInner() {
             onChange={setGap}
             hint="Create Batch mein yehi gap pehle se select hoga, wahan badal bhi sakte hain"
           />
+          <div className="md:col-span-2">
+            <label className={labelCls}>
+              Default comment text (sab posts par yehi comment hoga)
+            </label>
+            <textarea
+              className={`${inputCls} min-h-24`}
+              value={defaultCommentText}
+              onChange={(e) => setDefaultCommentText(e.target.value)}
+              placeholder={DEFAULT_COMMENT_TEXT}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Apna comment yahan likh kar Save kar dein, Create Batch mein yehi pehle se bhara
+              milega aur har post par yehi comment lagega. Khaali chhor dein to default message
+              lagega. {"{whatsapp}"} = WhatsApp link, {"{messenger}"} = Messenger link,{" "}
+              {"{page}"} = Page ka naam, {"{location}"} = post ki location.
+            </p>
+          </div>
           <div>
             <label className={labelCls}>Timezone</label>
             <input className={inputCls} value={timezone} onChange={(e) => setTimezone(e.target.value)}

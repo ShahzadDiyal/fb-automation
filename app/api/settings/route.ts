@@ -17,6 +17,7 @@ export async function GET() {
     timezone: settings.timezone,
     locations: settings.locations,
     templates: settings.templates,
+    defaultCommentText: settings.defaultCommentText ?? "",
     encryptionWarning: encryptionKeyIsDevOnly(),
     appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   });
@@ -32,6 +33,7 @@ export async function PUT(req: NextRequest) {
     timezone?: string;
     locations?: SavedLocation[];
     templates?: CaptionTemplate[];
+    defaultCommentText?: string; // blank = built-in default comment
   };
   await updateStore((store) => {
     const s = store.settings;
@@ -58,6 +60,9 @@ export async function PUT(req: NextRequest) {
           name: l.name.trim(),
           placeId: String(l.placeId ?? "").trim(),
         }));
+    }
+    if (typeof body.defaultCommentText === "string") {
+      s.defaultCommentText = body.defaultCommentText.slice(0, 2000);
     }
     if (Array.isArray(body.templates)) {
       s.templates = body.templates

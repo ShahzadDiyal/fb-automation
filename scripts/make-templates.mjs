@@ -18,7 +18,7 @@ const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "p
 
 const HEADERS = [
   "page_name", "caption", "image_files", "location",
-  "place_id", "cta", "auto_comment", "phone", "gap_seconds",
+  "place_id", "cta", "auto_comment", "comment_text", "phone", "gap_seconds",
 ];
 const PHONE = "+44 7529 661726";
 
@@ -160,7 +160,11 @@ PAGES.forEach((page, p) => {
     // place_id khaali = Settings wali saved Place ID lagegi.
     // cta khaali rehta hai (button API se nahi lagta); auto_comment yes =
     // har post par pehla comment m.me + WhatsApp link ke saath khud lagega.
-    ROWS.push([page.name, caption, image, area, "", "", "yes", PHONE, 20]);
+    // comment_text sirf pehli row mein: sab posts par yehi comment hoga.
+    const commentText = ROWS.length === 0
+      ? "🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery, pehle check karein phir pay karein! 📲 WhatsApp: {whatsapp} · Messenger: {messenger}"
+      : "";
+    ROWS.push([page.name, caption, image, area, "", "", "yes", commentText, PHONE, 20]);
   }
 });
 
@@ -185,6 +189,7 @@ const GUIDE = [
   ["place_id", "Location TAG ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location ki Place ID lagegi. ID software mein Settings -> Saved locations mein Search Place ID se mil jayegi."],
   ["cta", "none rakhein. Get Messages button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota."],
   ["auto_comment", "yes ya khaali = post publish hote hi pehla comment khud lagega: Message karein m.me link ke saath, phone diya ho to WhatsApp link bhi. no = comment nahi lagega."],
+  ["comment_text", "Apna comment text. Pehli row mein likh dein to sab posts par yehi comment hoga; kisi row mein alag likha ho to us post par wohi lagega. Khaali = Settings/default comment. {whatsapp} {messenger} {page} {location} placeholders chalte hain."],
   ["phone", "Call / WhatsApp number. Maslan: +44 7529 661726"],
   ["gap_seconds", "Ek Page ki do posts ke darmiyan gap seconds mein. 20 matlab 20 second, 60 matlab 1 minute."],
   ["", ""],
@@ -222,8 +227,8 @@ for (const row of ROWS) ws.addRow(row);
 ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
 ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1877F2" } };
 ws.views = [{ state: "frozen", ySplit: 1 }];
-ws.autoFilter = { from: "A1", to: `I${ROWS.length + 1}` };
-[24, 70, 22, 22, 16, 10, 14, 18, 13].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+ws.autoFilter = { from: "A1", to: `J${ROWS.length + 1}` };
+[24, 70, 22, 22, 16, 10, 14, 50, 18, 13].forEach((w, i) => (ws.getColumn(i + 1).width = w));
 for (let r = 2; r <= ROWS.length + 1; r++) {
   ws.getRow(r).height = 150;
   ws.getRow(r).alignment = { vertical: "top", wrapText: true };

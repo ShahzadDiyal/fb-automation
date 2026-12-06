@@ -187,7 +187,13 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   (WhatsApp part only when a phone is set). It needs
   `pages_manage_engagement` — add it in the Meta app and Reconnect each ID
   once. Create Batch checkbox "Har post par message comment lagao", import
-  column `auto_comment` (blank = yes, `no` = off). Comment failure is a
+  column `auto_comment` (blank = yes, `no` = off). Apna comment text:
+  Create Batch ka "Comment text" field (sab posts par yehi), Settings ka
+  default comment text, ya import column `comment_text` (pehli row mein
+  likha ho to sab posts par yehi; row ka apna text override). Khaali =
+  default message. Placeholders: `{whatsapp}` `{messenger}` `{page}`
+  `{location}`. Bulk descriptions copy-paste ke ilawa .txt/.md file se
+  bhi upload ho sakti hain (Description:1 format). Comment failure is a
   History warning only; the post stays done.
 - **Tokens expire.** Long-lived user tokens last ~60 days; Page tokens derived
   from them last longer but die on password change, permission removal, or a

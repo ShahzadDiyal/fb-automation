@@ -17,6 +17,7 @@ interface IncomingPost {
   /** Optional per-post overrides (bulk import). Fall back to batch values. */
   cta?: CtaType;
   autoComment?: boolean; // per-post override (import auto_comment column)
+  commentText?: string; // per-post override (import comment_text column)
   runAfter?: string; // ISO; exact slot computed by the import preview
 }
 
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
     gapMinutes?: number; // legacy clients
     cta?: CtaType;
     autoComment?: boolean; // default ON
+    commentText?: string; // user ka comment text, sab posts par yehi
     scheduledFor?: string | null;
   };
   const posts = Array.isArray(body.posts) ? body.posts : [];
@@ -136,6 +138,14 @@ export async function POST(req: NextRequest) {
       cta: post.cta ?? cta,
       whatsapp: post.whatsapp ?? page.defaults.whatsapp ?? "",
       autoComment: post.autoComment ?? body.autoComment ?? true,
+      // Per-post (import) > batch (Create Batch field) > Settings default.
+      // Khaali reh jaye to publish par built-in default message lagega.
+      commentText: (
+        post.commentText ??
+        body.commentText ??
+        store.settings.defaultCommentText ??
+        ""
+      ).slice(0, 2000),
       runAfter,
       status: "pending",
       attempts: 0,
@@ -158,6 +168,7 @@ export async function POST(req: NextRequest) {
       gapSeconds,
       cta,
       autoComment: body.autoComment ?? true,
+      commentText: (body.commentText ?? "").slice(0, 2000),
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
     });

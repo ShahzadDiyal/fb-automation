@@ -22,6 +22,7 @@ const COLUMNS: [string, string][] = [
   ["place_id", "Location tag ki numeric Facebook Place ID. Khaali = Settings wali saved Place ID. ID Settings mein Search Place ID se milegi"],
   ["cta", "none rakhein. Get Messages/WhatsApp/Call button Facebook API se post par nahi lagta, aur Page ka action button feed post par show nahi hota. Message ke liye auto_comment use karein."],
   ["auto_comment", "yes (ya khaali) = post publish hote hi pehla comment khud lagega: 🛋️ Pasand aaya? Abhi order karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp wa.me link (phone diya ho to wohi number, warna default 447529661726) aur Messenger link ke saath. no = comment nahi lagega"],
+  ["comment_text", "Apna comment text. Pehli row mein likh dein to sab posts par yehi comment hoga; kisi row mein alag likha ho to us post par wohi lagega. Khaali = Settings/default comment. {whatsapp} {messenger} {page} {location} placeholders chalte hain"],
   ["phone", "Call / WhatsApp number"],
   ["gap_seconds", "Ek Page ki posts ke darmiyan gap seconds mein (20 matlab 20 second, 60 matlab 1 minute)"],
   ["page_id (optional)", "Page ki numeric ID, sirf jab do Pages ka naam ek jaisa ho"],
@@ -74,6 +75,7 @@ export default function ImportPage() {
             whatsapp: p.whatsapp,
             cta: p.cta,
             autoComment: p.autoComment,
+            commentText: p.commentText,
             runAfter: p.runAfter,
           })),
           // Batch-level gap is only the retry spacing fallback; each post

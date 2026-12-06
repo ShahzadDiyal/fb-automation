@@ -10,6 +10,7 @@ import GapSelector from "@/components/GapSelector";
 import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
 import { formatGap } from "@/lib/gap";
 import { parseDescriptions } from "@/lib/descriptions";
+import { DEFAULT_COMMENT_TEXT } from "@/lib/comment";
 
 interface PageRow {
   id: string; accountId: string; name: string; enabled: boolean;
@@ -20,6 +21,7 @@ interface SettingsData {
   defaultGapSeconds: number;
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
+  defaultCommentText?: string;
 }
 interface PreviewPost {
   key: string;
@@ -53,10 +55,14 @@ export default function BatchPage() {
   // and they fill every preview post box in order.
   const [bulkText, setBulkText] = useState("");
   const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+  const [bulkFileName, setBulkFileName] = useState<string | null>(null);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
   // Auto first comment with m.me/WhatsApp links: the per-post message
   // entry that works via API. Default ON.
   const [autoComment, setAutoComment] = useState(true);
+  // User ka apna comment text: sab posts par yehi comment hoga.
+  // Settings default se prefill, khaali = built-in default message.
+  const [commentText, setCommentText] = useState(DEFAULT_COMMENT_TEXT);
   // Main batch location: type a name, pick from live Facebook suggestions.
   const [batchLocation, setBatchLocation] = useState<LocationValue>({ name: "", placeId: "" });
   // "Sab posts par yehi location lagao": one location for the whole batch.
@@ -80,6 +86,7 @@ export default function BatchPage() {
         setMedia(m.media);
         setSettings(s);
         setGapSeconds(s.defaultGapSeconds);
+        if (s.defaultCommentText?.trim()) setCommentText(s.defaultCommentText);
         setSelectedPages(new Set(p.pages.filter((x) => x.enabled).map((x) => x.id)));
         if (s.templates[0]) setTemplate(s.templates[0].body);
       })
@@ -280,6 +287,28 @@ export default function BatchPage() {
     );
   }
 
+  /** .txt/.md file parh kar descriptions textarea bhar dein (browser mein hi). */
+  async function onDescriptionsFile(file: File | undefined) {
+    if (!file) return;
+    if (!/\.(txt|md)$/i.test(file.name)) {
+      setBulkNotice("Sirf .txt ya .md file upload karein, jis mein Description:1, Description:2 format mein descriptions hon.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      setBulkText(text);
+      setBulkFileName(file.name);
+      const count = parseDescriptions(text).length;
+      setBulkNotice(
+        count
+          ? `File "${file.name}" se ${count} description(s) mil gayi hain. Counter check karke "Descriptions fill karein" dabayein.`
+          : `File "${file.name}" parhi gayi lekin koi description nahi mili. Har description se pehle Description:1, Description:2 wali line likhein.`
+      );
+    } catch {
+      setBulkNotice("File parhi nahi ja saki, dobara try karein ya descriptions copy-paste kar dein.");
+    }
+  }
+
   function fillDescriptions() {
     if (!pastedDescriptions.length) {
       setBulkNotice(
@@ -321,6 +350,7 @@ export default function BatchPage() {
           gapSeconds,
           cta,
           autoComment,
+          commentText: commentText.trim(),
           scheduledFor:
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
         }),
@@ -421,13 +451,30 @@ export default function BatchPage() {
               <span>
                 <span className="font-medium">Har post par message comment lagao</span>
                 <span className="block text-xs text-slate-500">
-                  Post publish hote hi pehla comment khud lag jayega: 🛋️ Pasand aaya? Abhi order
-                  karein, Free UK Delivery + Cash on Delivery! 📲 WhatsApp:
-                  wa.me/447529661726 aur Messenger link ke saath. Number set kiya ho to
-                  wohi number use hoga, warna yehi default number lagega.
+                  Post publish hote hi pehla comment khud lag jayega. Neeche apna comment
+                  likh dein, sab posts par yehi comment hoga.
                 </span>
               </span>
             </label>
+            <div className="mt-2">
+              <label className={labelCls}>
+                Comment text (sab posts par yehi comment hoga)
+              </label>
+              <textarea
+                className={`${inputCls} min-h-24`}
+                value={commentText}
+                disabled={!autoComment}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder={DEFAULT_COMMENT_TEXT}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Apna comment yahan likh dein, har post par yehi lagega. Khaali chhor dein to
+                default message lagega. {"{whatsapp}"} = WhatsApp link (set kiya hua number,
+                warna wa.me/447529661726), {"{messenger}"} = Messenger link, {"{page}"} = Page
+                ka naam, {"{location}"} = post ki location. Hamesha ke liye save karna ho to
+                Settings mein default comment text likh dein.
+              </p>
+            </div>
           </div>
           <GapSelector
             label="Gap between posts per Page (seconds)"
@@ -562,6 +609,23 @@ export default function BatchPage() {
             <button type="button" className={btnPrimary} onClick={fillDescriptions}>
               Descriptions fill karein
             </button>
+            <label className={`${btnGhost} cursor-pointer`}>
+              Text file upload karein (.txt)
+              <input
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                className="hidden"
+                onChange={(e) => {
+                  void onDescriptionsFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {bulkFileName && (
+              <span className="text-sm text-slate-600">
+                File: {bulkFileName} · {pastedDescriptions.length} description(s)
+              </span>
+            )}
             <p
               className={`text-sm ${
                 pastedDescriptions.length === neededDescriptions && neededDescriptions > 0
@@ -576,7 +640,7 @@ export default function BatchPage() {
           </div>
           {bulkNotice && <p className="mt-1 text-sm text-slate-600">{bulkNotice}</p>}
           <p className="mt-1 text-xs text-slate-500">
-            Format: har description se pehle alag line mein <b>Description:1</b>, phir us post ka
+            Copy-paste bhi kar sakte hain aur .txt/.md file bhi upload kar sakte hain, dono ka format ek hi hai. Format: har description se pehle alag line mein <b>Description:1</b>, phir us post ka
             pura text, phir <b>Description:2</b> aur doosri post ka text, isi tarah aakhir tak.
             Fill dabane se sab post boxes tartib se bhar jayenge, har caption preview mein alag se
             edit bhi ho sakta hai. Descriptions kam hon to baqi posts par upar wala caption

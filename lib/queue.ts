@@ -215,7 +215,13 @@ async function runJob(jobId: string) {
         commentId = await postFirstComment(
           result.postId,
           pageToken,
-          messageCommentText(claimed.pageId, claimed.whatsapp)
+          messageCommentText(
+            claimed.pageId,
+            claimed.whatsapp,
+            claimed.commentText,
+            claimed.pageName,
+            claimed.locationName
+          )
         );
       } catch (e) {
         commentError = e instanceof Error ? e.message : String(e);

@@ -37,6 +37,7 @@ export interface ExpandedPost {
   cta: CtaType;
   whatsapp: string;
   autoComment: boolean;
+  commentText: string; // khaali = Settings/default comment
   runAfter: string; // ISO
   sourceRow: number;
 }
@@ -78,6 +79,7 @@ export const IMPORT_COLUMNS = [
   "place_id",
   "cta",
   "auto_comment",
+  "comment_text",
   "phone",
   "gap_seconds",
   "start_time",
@@ -108,6 +110,8 @@ const HEADER_ALIASES: Record<string, string> = {
   cta: "cta", button: "cta", action: "cta", calltoaction: "cta",
   autocomment: "auto_comment", comment: "auto_comment",
   firstcomment: "auto_comment", messagecomment: "auto_comment",
+  commenttext: "comment_text", commentmessage: "comment_text",
+  firstcommenttext: "comment_text",
   phone: "phone", whatsapp: "phone", whatsappnumber: "phone", number: "phone",
   contact: "phone", mobile: "phone",
   gapseconds: "gap_seconds", gap: "gap_seconds", intervalseconds: "gap_seconds",
@@ -362,6 +366,10 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
   // unique images; a pool of e.g. 100 rotates with variety.
   const poolCursor = new Map<string, number>();
   let validRows = 0;
+  // comment_text: pehli row mein likha ho to sab posts par yehi comment;
+  // kisi row mein apna likha ho to us row ki posts par wohi override.
+  const sheetCommentText =
+    rows.map((r) => (r.fields.comment_text ?? "").trim()).find(Boolean) ?? "";
 
   for (const row of rows) {
     const f = row.fields;
@@ -463,6 +471,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     if (["no", "off", "false", "0", "nahi"].includes(autoCommentRaw)) autoComment = false;
     else if (autoCommentRaw && !["yes", "on", "true", "1", "haan"].includes(autoCommentRaw))
       warn(`auto_comment "${f.auto_comment}" samajh nahi aaya, yes samajh liya gaya hai. Sirf yes ya no likhein.`);
+    const commentText = (f.comment_text ?? "").trim() || sheetCommentText;
     const phone = (f.phone ?? "").trim() || page?.defaults.whatsapp || "";
     if ((cta === "whatsapp" || cta === "call") && phone.replace(/\D/g, "").length < 7)
       warn(`cta ${cta} hai lekin phone number nahi diya, button shayad na lage. phone column mein number likhein.`);
@@ -585,6 +594,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
         cta,
         whatsapp: phone,
         autoComment,
+        commentText,
         runAfter: new Date(slot).toISOString(),
         sourceRow: row.__row,
       });
