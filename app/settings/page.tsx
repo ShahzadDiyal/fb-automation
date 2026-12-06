@@ -207,6 +207,31 @@ function SettingsInner() {
             ))}
           </div>
         )}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-slate-500">Quick add:</span>
+          {[
+            "Camden Town", "Brixton", "Peckham", "Stratford", "Hackney Central",
+            "Clapham", "Battersea", "Tottenham", "Wembley", "Ilford",
+            "Bradford", "Birmingham", "Manchester", "Leeds", "Leicester",
+          ]
+            .filter((name) => !locations.some((l) => l.name.toLowerCase() === name.toLowerCase()))
+            .map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 hover:border-brand hover:text-brand"
+                onClick={() =>
+                  setLocations((prev) => [...prev, { id: "", name, placeId: "" }])
+                }
+              >
+                + {name}
+              </button>
+            ))}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Quick add sirf naam bharta hai. Har location ke neeche &quot;Search Place ID&quot; se
+          result select karein, tabhi post par &quot;is at …&quot; wala location tag lagega.
+        </p>
         <p className="mt-3 text-xs text-slate-500">
           The name fills {"{location}"} in captions. The Place ID is what Facebook accepts as the
           location tag — free text alone cannot be tagged.

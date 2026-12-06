@@ -4,12 +4,14 @@ import { useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, api, btnGhost, fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
+import JobVerification, { type VerificationRow } from "@/components/JobVerification";
 
 interface JobRow {
   id: string; batchId: string; pageName: string; caption: string;
   imageIds: string[]; locationName: string; cta: string; status: string;
   attempts: number; fbPostId: string | null; fbPostUrl: string | null;
   error: string | null; warning: string | null; finishedAt: string | null;
+  verification?: VerificationRow | null;
 }
 interface HistoryData {
   jobs: JobRow[];
@@ -97,6 +99,7 @@ export default function HistoryPage() {
                         </a>
                       ) : null}
                       {job.fbPostId && <p className="text-xs text-slate-400">Post ID {job.fbPostId}</p>}
+                      <JobVerification verification={job.verification} />
                       {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                       {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
                       {job.status === "failed" && (

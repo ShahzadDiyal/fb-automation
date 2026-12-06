@@ -7,6 +7,7 @@ import {
   fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
 import { formatGap } from "@/lib/gap";
+import JobVerification, { type VerificationRow } from "@/components/JobVerification";
 
 interface BatchRow {
   id: string; createdAt: string; status: string; gapSeconds: number;
@@ -16,7 +17,7 @@ interface JobRow {
   id: string; batchId: string; pageName: string; caption: string;
   imageIds: string[]; locationName: string; runAfter: string; status: string;
   attempts: number; error: string | null; warning: string | null;
-  fbPostUrl: string | null;
+  fbPostUrl: string | null; verification?: VerificationRow | null;
 }
 interface QueueData { batches: BatchRow[]; jobs: JobRow[]; recentBatches: BatchRow[] }
 
@@ -140,6 +141,7 @@ export default function QueuePage() {
                             <a href={job.fbPostUrl} target="_blank" rel="noreferrer"
                               className="text-brand hover:underline">View post ↗</a>
                           )}
+                          <JobVerification verification={job.verification} />
                           {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                           {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
                           {job.status === "failed" && (

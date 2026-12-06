@@ -151,3 +151,20 @@ aur jab tak queue chal rahi ho computer/server on rehna chahiye.
   dein, har post alag rakhein.
 - **Do Pages ka naam ek jaisa** — un rows mein `page_id` column add karke ID likhein.
 - **Posts boht jaldi ja rahi hain** — `gap_seconds` barha dein (maslan 60 ya 300).
+
+## Location tag + Send message button (screenshot wala format)
+
+Post par "Page is at <Place>" aur photo ke neeche **Send message** button
+lane ke liye har row mein:
+- `location` mein area ka naam (maslan Bradford) aur `place_id` mein us ki
+  numeric Facebook Place ID. Place ID software ke **Settings → Saved
+  locations → Search Place ID** se milegi. Agar `place_id` khaali ho to
+  software saved location ke naam se ID dhoondhta hai, is liye naam exact
+  match rakhein.
+- `cta` blank ya `message` rakhein (Get Messages). Is ke liye Meta app mein
+  `pages_messaging` Add karke ID **Reconnect** karna zaroori hai.
+- Pehle **1 post test** karein aur **History** ki verification line check
+  karein: `Location: … ✓ · Button: Send message ✓`.
+- `place_id` khaali chhor sakte hain: sirf `location` mein naam likhein,
+  software khud Facebook par jagah dhoondh kar tag kar dega aur ID save kar
+  lega. History ki verification line mein resolved jagah ka naam dikhega.

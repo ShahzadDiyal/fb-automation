@@ -290,6 +290,14 @@ export async function searchPlaces(
       access_token: userToken,
     },
     {
+      // UK-wide: cities like Bradford/Birmingham are outside the London radius.
+      type: "place",
+      q: query,
+      fields: "id,name,location,category",
+      limit: "10",
+      access_token: userToken,
+    },
+    {
       type: "page",
       q: query,
       fields: "id,name,location,category",
@@ -484,4 +492,70 @@ export async function publishJob(
   }
 
   return { postId, warning };
+}
+
+/* ---------------- Post-publish verification ---------------- */
+
+export interface PostVerificationResult {
+  locationAttached: string | null;
+  ctaAttached: string | null;
+}
+
+/**
+ * Read the published post back from Facebook so History can prove the
+ * location tag ("Page is at <Place>") and the Send message button really
+ * attached. Best-effort: callers must not fail the post if this throws.
+ */
+export async function verifyPost(
+  postId: string,
+  pageToken: string
+): Promise<PostVerificationResult> {
+  const json = await graphFetch(
+    graphUrl(encodeURIComponent(postId), {
+      fields: "place{id,name},call_to_action{type}",
+      access_token: pageToken,
+    })
+  );
+  const place = json.place as { name?: unknown } | undefined;
+  const cta = json.call_to_action as { type?: unknown } | undefined;
+  return {
+    locationAttached: typeof place?.name === "string" ? place.name : null,
+    ctaAttached: typeof cta?.type === "string" ? cta.type : null,
+  };
+}
+
+/**
+ * Auto-resolve a plain location name ("Bradford", "Camden Town") to the
+ * Facebook Place ID to tag, so the user never hunts IDs manually.
+ * Best match = name similarity first, UK location as tie-breaker.
+ * Returns null when Facebook finds nothing usable.
+ */
+export async function resolvePlace(
+  userToken: string,
+  locationName: string
+): Promise<{ id: string; name: string } | null> {
+  const wanted = locationName.trim().toLowerCase();
+  if (!wanted) return null;
+  const results = await searchPlaces(userToken, locationName.trim());
+  let best: PlaceResult | null = null;
+  let bestScore = -1;
+  for (const r of results) {
+    const name = r.name.trim().toLowerCase();
+    let score = 0;
+    if (name === wanted) score += 100;
+    else if (name.startsWith(wanted) || wanted.startsWith(name)) score += 60;
+    else if (name.includes(wanted) || wanted.includes(name)) score += 40;
+    else {
+      const words = wanted.split(/[^a-z0-9]+/).filter(Boolean);
+      score += words.filter((w) => name.includes(w)).length * 10;
+    }
+    const loc = (r.location ?? "").toLowerCase();
+    if (loc.includes("united kingdom") || loc.includes("england")) score += 15;
+    if (loc.includes("london")) score += 5;
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  return best && bestScore >= 40 ? { id: best.id, name: best.name } : null;
 }

@@ -271,3 +271,26 @@ uploads/        uploaded images (gitignored)
 - `.env*`, `data/` and `uploads/` are gitignored — never commit them.
 - This MVP has no login screen of its own: run it locally or behind your own
   authenticated reverse proxy/VPN. Do not expose it publicly as-is.
+
+## Post format: "Page is at <Place>" + Send message button
+
+Har post ke baad software Facebook se post wapas parh kar Queue/History mein
+verification line dikhata hai, maslan:
+`Location: Bradford United Kindom ✓ · Button: Send message ✓`
+
+Ye format lane ke liye:
+1. Meta app mein Messenger use case se `pages_messaging` **Add** karein
+   (Ready for testing), phir software mein ID **Reconnect** karein.
+2. Location ke liye sirf naam kaafi nahi: Settings → Saved locations mein
+   area add karke **Search Place ID** se result select karein (numeric Place
+   ID save hogi), phir **Save all settings**. Excel mein wahi ID `place_id`
+   column mein likhein, ya location naam saved location se exact match rakhein.
+3. CTA: Create Batch mein **Get Messages**, ya Excel mein `cta` blank/`message`.
+4. Pehle sirf **1 post test** karein aur History mein verification line check
+   karein. Dono ✓ aayein to batch chalayein. ✗ aaye to warning mein wajah
+   likhi hogi (Place ID ya pages_messaging/Reconnect).
+- **Location sirf naam se:** sheet/settings mein sirf area ka naam likhein
+  (maslan Bradford ya Camden Town), `place_id` khaali chhor dein. Software
+  publish ke waqt khud Facebook par woh jagah dhoondh kar tag kar deta hai
+  aur ID Settings mein save kar leta hai, agli posts par wahi ID reuse hoti
+  hai. Na mile to post phir bhi ho jati hai aur History mein warning aati hai.

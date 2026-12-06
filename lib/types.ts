@@ -91,6 +91,13 @@ export type JobStatus =
   | "failed"
   | "cancelled";
 
+export interface PostVerification {
+  locationAttached: string | null; // place name Facebook reports on the post
+  ctaAttached: string | null; // call_to_action type Facebook reports
+  checkedAt: string;
+  error: string | null; // readback failure; never fails the post itself
+}
+
 export interface Job {
   id: string;
   batchId: string;
@@ -110,6 +117,7 @@ export interface Job {
   fbPostUrl: string | null;
   error: string | null;
   warning: string | null;
+  verification?: PostVerification | null;
   createdAt: string;
   updatedAt: string;
   finishedAt: string | null;

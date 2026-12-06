@@ -235,3 +235,20 @@ META_APP_SECRET=aapka-app-secret
   column se. Boht chhota gap restriction ka risk barha deta hai.
 - `.env.local`, `data/` aur `uploads/` kabhi GitHub par upload na karein —
   in mein aapke tokens hote hain (ye pehle se `.gitignore` mein hain).
+
+## "Is at <Place>" + Send message wala format
+
+Post aisi dikhni chahiye: Page naam ke saath "is at Bradford United Kindom"
+aur photo ke neeche **Send message** button. Is ke liye:
+1. Meta app → Messenger use case → `pages_messaging` **Add** (Ready for
+   testing), phir software mein **Facebook Accounts → Reconnect**.
+2. Settings → Saved locations mein area (maslan Bradford) add karein,
+   **Search Place ID** dabayein, result select karein, **Save all settings**.
+   Sirf naam likhne se location tag nahi lagta, numeric Place ID zaroori hai.
+3. Create Batch mein CTA **Get Messages** rakhein (Excel mein `cta` blank ya
+   `message`).
+4. Sirf **1 post test** karein, phir **History** mein verification line dekhein:
+   `Location: … ✓ · Button: Send message ✓`. Dono ✓ hon to batch chalayein.
+- Location ke liye sirf naam likhna kaafi hai: software khud Facebook Place
+  dhoondh kar tag karta hai aur ID save kar leta hai. Manual Search Place ID
+  sirf tab chahiye jab auto-search ghalat jagah chune ya kuch na mile.

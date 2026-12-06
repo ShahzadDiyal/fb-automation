@@ -1,5 +1,5 @@
 import { decrypt } from "./crypto";
-import { GraphError, publishJob } from "./graph";
+import { GraphError, publishJob, resolvePlace, verifyPost } from "./graph";
 import { addLog, readStore, updateStore } from "./store";
 import type { BatchStatus, Job, Store } from "./types";
 
@@ -119,7 +119,95 @@ async function runJob(jobId: string) {
       throw new Error("One or more selected images were deleted from the Media Library.");
     }
     const pageToken = decrypt(page.pageTokenEnc);
+
+    // Auto location: user only names the place ("Bradford", "Camden Town").
+    // If no Place ID was saved, find it on Facebook now, tag it, and cache
+    // name -> Place ID in Settings so the next posts reuse it instantly.
+    let resolveWarning: string | null = null;
+    if (claimed.locationName.trim() && !claimed.placeId.trim()) {
+      const cached = store.settings.locations.find(
+        (l) =>
+          l.placeId.trim() &&
+          l.name.trim().toLowerCase() === claimed.locationName.trim().toLowerCase()
+      );
+      if (cached) {
+        claimed.placeId = cached.placeId.trim();
+      } else {
+        try {
+          const account = store.accounts.find((a) => a.id === claimed.accountId);
+          const resolved = account
+            ? await resolvePlace(decrypt(account.userTokenEnc), claimed.locationName)
+            : null;
+          if (resolved) {
+            claimed.placeId = resolved.id;
+            await updateStore((s) => {
+              const existing = s.settings.locations.find(
+                (l) => l.name.trim().toLowerCase() === claimed.locationName.trim().toLowerCase()
+              );
+              if (existing) {
+                existing.placeId = resolved.id;
+              } else {
+                s.settings.locations.push({
+                  id: `loc-${Date.now().toString(36)}`,
+                  name: claimed.locationName.trim(),
+                  placeId: resolved.id,
+                });
+              }
+              const job = s.jobs.find((j) => j.id === jobId);
+              if (job) job.placeId = resolved.id;
+            });
+          } else {
+            resolveWarning =
+              `Location "${claimed.locationName}" Facebook par nahi mili, is liye post ` +
+              "baghair location tag ke publish ho gayi. Naam check karke Settings mein " +
+              "Search Place ID se khud select kar sakte hain.";
+          }
+        } catch (e) {
+          resolveWarning =
+            `Location "${claimed.locationName}" auto-search nahi ho saki ` +
+            `(${e instanceof Error ? e.message : String(e)}), post baghair location tag ke publish ho gayi.`;
+        }
+      }
+    }
+
     const result = await publishJob(claimed, pageToken, mediaItems);
+
+    // Read the post back: prove location tag + button attached. A readback
+    // failure never fails the post; it is stored and shown as a warning.
+    const verification: NonNullable<Job["verification"]> = {
+      locationAttached: null,
+      ctaAttached: null,
+      checkedAt: new Date().toISOString(),
+      error: null,
+    };
+    try {
+      const checked = await verifyPost(result.postId, pageToken);
+      verification.locationAttached = checked.locationAttached;
+      verification.ctaAttached = checked.ctaAttached;
+    } catch (e) {
+      verification.error = e instanceof Error ? e.message : String(e);
+    }
+    const warnings = [resolveWarning, result.warning].filter(Boolean) as string[];
+    if (verification.error) {
+      warnings.push(
+        `Post publish ho gayi, lekin Facebook se location/button verify nahi ho saka: ${verification.error}`
+      );
+    } else {
+      if (claimed.placeId.trim() && !verification.locationAttached) {
+        warnings.push(
+          "Location tag post par verify nahi hua. Settings mein is location ki Place ID Search Place ID se dobara select karke save karein, phir 1 post test karein."
+        );
+      }
+      if (claimed.cta !== "none" && !verification.ctaAttached && !result.warning) {
+        warnings.push(
+          "Send message button post par verify nahi hua. Meta app mein pages_messaging Add karke ID Reconnect karein, phir 1 post test karein."
+        );
+      }
+    }
+    const finalWarning = warnings.length ? warnings.join(" ") : null;
+    const verifyLine = verification.error
+      ? "verify failed"
+      : `Location: ${verification.locationAttached ?? "none"} · Button: ${verification.ctaAttached ?? "none"}`;
 
     await updateStore((s) => {
       const job = s.jobs.find((j) => j.id === jobId);
@@ -128,13 +216,14 @@ async function runJob(jobId: string) {
       job.fbPostId = result.postId;
       job.fbPostUrl = `https://www.facebook.com/${result.postId}`;
       job.error = null;
-      job.warning = result.warning;
+      job.warning = finalWarning;
+      job.verification = verification;
       job.finishedAt = new Date().toISOString();
       job.updatedAt = job.finishedAt;
       addLog(
         s,
-        result.warning ? "warn" : "info",
-        `Posted to ${job.pageName}: ${job.fbPostUrl}${result.warning ? ` — ${result.warning}` : ""}`,
+        finalWarning ? "warn" : "info",
+        `Posted to ${job.pageName}: ${job.fbPostUrl} (${verifyLine})${finalWarning ? ` — ${finalWarning}` : ""}`,
         { batchId: job.batchId, jobId: job.id }
       );
       recomputeBatchStatus(s, job.batchId);
