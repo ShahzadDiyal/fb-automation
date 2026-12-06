@@ -97,8 +97,12 @@ in with your main Facebook ID (the one that owns/manages the Pages):
    (generation command above), then restart `npm run dev`.
 10. Go to **Facebook Accounts → Connect Facebook ID** → log in with the first
    ID → allow all the Page permissions (incl. `pages_manage_engagement`). Its Pages appear automatically.
-   Repeat per ID — log out of Facebook between IDs, or use a
-   private/incognito window, so the correct ID connects each time.
+   Repeat per ID — the dialog sends `auth_type=reauthenticate`, so Facebook
+   asks for login again each connect; log in with the next ID in the same
+   browser (no need to log out the previous ID; a separate Chrome profile or
+   incognito window also works). The token is saved encrypted in the
+   software, so after connecting you can log out of Facebook in the browser
+   and posting keeps working.
 11. First test: upload 1 image, create a batch of **1 post on 1 Page** with
     your chosen CTA + location, Run, and check the result in History before
     running a full 10-posts-per-Page batch.

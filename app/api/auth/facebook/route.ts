@@ -24,6 +24,10 @@ export async function GET(req: NextRequest) {
     `?client_id=${encodeURIComponent(appId)}` +
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&scope=${encodeURIComponent(SCOPES)}` +
+    // auth_type=reauthenticate: Facebook har connect par login dobara
+    // maangta hai, taake same browser mein pehle se logged-in ID ki jagah
+    // doosri ID se login karke connect kar saken (multi-ID use).
+    `&auth_type=reauthenticate` +
     `&response_type=code&state=${state}`;
   const res = NextResponse.redirect(dialog);
   res.cookies.set("fb_oauth_state", `${state}.${signState(state)}`, {

@@ -71,9 +71,12 @@ function AccountsInner() {
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Facebook Accounts</h1>
           <p className="text-sm text-slate-500">
-            Connect each ID once with Facebook Login. Passwords are never stored — only an
-            encrypted access token per ID. Connect as many IDs as you manage, one at a time
-            (log out of Facebook between IDs, or use a private window).
+            Har ID sirf ek dafa connect karein. Password kabhi save nahi hota — sirf
+            encrypted token software mein save ho jata hai, is liye connect ke baad
+            browser se Facebook logout kar sakte hain, posting chalti rahe gi.
+            Doosri ID ke liye dobara Connect dabayein: Facebook login dobara maangega,
+            us ID se login kar lein. Chahein to alag Chrome profile ya incognito
+            window bhi use kar sakte hain.
           </p>
         </div>
         {data?.appConfigured ? (
@@ -184,7 +187,7 @@ function AccountsInner() {
         <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
           <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>pages_messaging</code>, <code>pages_manage_engagement</code> (har post par message comment ke liye), <code>business_management</code> (needed for Pages inside a business portfolio). On the Page-picker step, tick every Page.</li>
           <li>The app exchanges the login for a long-lived token (~60 days) and fetches every Page that ID manages, each with its own Page token. Tokens are encrypted before saving.</li>
-          <li>Repeat for the next ID. If Facebook keeps you logged in as the previous ID, log out first or use a private/incognito window.</li>
+          <li>Doosri ID ke liye dobara Connect dabayein — Facebook login dobara maangega (reauthenticate), us ID se login kar lein, pehli ID logout karne ki zaroorat nahi. Token software mein save ho jata hai, connect ke baad browser se Facebook logout kar sakte hain, posting chalti rahe gi. Alag Chrome profile ya incognito window bhi chalega.</li>
           <li>When a token expires or Facebook checkpoints the ID, status changes to “needs reconnect” — click Reconnect and log in again.</li>
         </ol>
       </Card>

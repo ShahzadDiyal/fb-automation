@@ -210,9 +210,13 @@ META_APP_SECRET=aapka-app-secret
    **Allow** karein.
 3. Wapas software mein aa jayenge aur us ID ke tamam Pages khud sync ho
    jayenge. **Pages** menu mein check kar lein.
-4. Dusri ID ke liye: pehle Facebook se **log out** karein (ya private/incognito
-   window use karein), phir dobara **Connect Facebook ID** dabayein. Har ID ka
-   token alag save hota hai, password kabhi save nahi hota.
+4. Dusri ID ke liye: dobara **Connect Facebook ID** dabayein. Facebook login
+   dobara maangega (software `auth_type=reauthenticate` bhejta hai), doosri ID
+   se login kar lein — pehli ID logout karne ki zaroorat nahi, chahein to alag
+   Chrome profile ya incognito window bhi use kar sakte hain. Har ID ka token
+   alag software mein save ho jata hai, password kabhi save nahi hota, aur
+   connect ke baad browser se Facebook logout kar sakte hain — posting chalti
+   rahe gi, browser khula rakhna zaroori nahi.
 5. **Pehla test chhota rakhein:** Media Library mein 1 image upload karein,
    Create Batch mein 1 Page par sirf **1 post** banayein (apni location + CTA
    ke saath), **Create Queue** dabayein (is se sirf queue banegi), phir Queue
