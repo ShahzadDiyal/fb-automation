@@ -55,7 +55,7 @@ export default function PagesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Pages</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">Pages</h1>
         <p className="text-sm text-slate-500">
           Every Page fetched from your connected IDs, grouped by ID. Enable the Pages you post to
           and set per-Page defaults (location, WhatsApp, caption template) used in batches.

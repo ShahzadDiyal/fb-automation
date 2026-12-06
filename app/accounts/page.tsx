@@ -69,7 +69,7 @@ function AccountsInner() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Facebook Accounts</h1>
+          <h1 className="text-2xl font-semibold lg:hidden">Facebook Accounts</h1>
           <p className="text-sm text-slate-500">
             Connect each ID once with Facebook Login. Passwords are never stored — only an
             encrypted access token per ID. Connect as many IDs as you manage, one at a time

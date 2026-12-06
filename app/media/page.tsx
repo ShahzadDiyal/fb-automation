@@ -70,7 +70,7 @@ export default function MediaPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Media Library</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">Media Library</h1>
         <p className="text-sm text-slate-500">
           Upload product images in bulk, tag them (sofas, wardrobes…), then pick them in Create
           Batch. Exact duplicates are detected by file hash and skipped.

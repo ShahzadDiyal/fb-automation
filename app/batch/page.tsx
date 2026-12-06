@@ -195,7 +195,7 @@ export default function BatchPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Create Batch</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">Create Batch</h1>
         <p className="text-sm text-slate-500">
           Select IDs&apos; Pages → posts per Page → images → caption/location/CTA → preview → one
           Run. The queue then posts automatically with spacing between posts on each Page.

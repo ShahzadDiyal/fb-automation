@@ -38,7 +38,7 @@ export default function HistoryPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">History / Logs</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">History / Logs</h1>
         <p className="text-sm text-slate-500">
           Every posting attempt with its Facebook post link or the exact error Facebook returned.
         </p>

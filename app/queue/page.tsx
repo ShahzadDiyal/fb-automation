@@ -56,7 +56,7 @@ export default function QueuePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Queue</h1>
+          <h1 className="text-2xl font-semibold lg:hidden">Queue</h1>
           <p className="text-sm text-slate-500">
             Live posting queue (refreshes every 5s). Pause, resume or cancel a batch; retry only
             the failed posts.

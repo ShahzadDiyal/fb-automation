@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "templates": "node scripts/make-templates.mjs"
+    "templates": "node scripts/make-templates.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

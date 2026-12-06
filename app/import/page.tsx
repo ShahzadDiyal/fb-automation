@@ -97,7 +97,7 @@ export default function ImportPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Import (Excel / CSV / ZIP)</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">Import (Excel / CSV / ZIP)</h1>
         <p className="text-sm text-slate-500">
           Ek sheet upload karein, software har row ko posts mein badal dega. Jitni IDs aur
           Pages connected hain, sab par chalega, koi limit nahi. Preview mein pehle sab check

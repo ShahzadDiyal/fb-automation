@@ -2,53 +2,287 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Logo, { LogoMark } from "@/components/Logo";
 
-const LINKS = [
-  { href: "/", label: "Dashboard" },
-  { href: "/accounts", label: "Facebook Accounts" },
-  { href: "/pages", label: "Pages" },
-  { href: "/media", label: "Media Library" },
-  { href: "/batch", label: "Create Batch" },
-  { href: "/import", label: "Import" },
-  { href: "/queue", label: "Queue" },
-  { href: "/history", label: "History / Logs" },
-  { href: "/settings", label: "Settings" },
+type IconName =
+  | "dashboard"
+  | "accounts"
+  | "pages"
+  | "media"
+  | "batch"
+  | "import"
+  | "queue"
+  | "history"
+  | "settings";
+
+const ICON_PATHS: Record<IconName, React.ReactNode> = {
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </>
+  ),
+  accounts: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" />
+      <path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 14.9c1.7.8 2.8 2.5 2.8 5.1" />
+    </>
+  ),
+  pages: (
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4.5c3-1.8 5.5 1.4 8.5 0 2-.9 3.8-.7 5.5.3v8.4c-1.7-1-3.5-1.2-5.5-.3-3 1.4-5.5-1.8-8.5 0" />
+    </>
+  ),
+  media: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.8" />
+      <path d="m4 18 5-5 3.5 3.5L16 13l4 4" />
+    </>
+  ),
+  batch: (
+    <>
+      <rect x="3" y="7" width="14" height="14" rx="2" />
+      <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2" />
+      <path d="M10 12v5M7.5 14.5h5" />
+    </>
+  ),
+  import: (
+    <>
+      <path d="M12 16V4m0 0 4 4m-4-4L8 8" />
+      <path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" />
+    </>
+  ),
+  queue: (
+    <>
+      <path d="M8 6h13M8 12h13M8 18h13" />
+      <circle cx="4" cy="6" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4" cy="18" r="1.1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" />
+      <path d="M3.5 18.5v-5h5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" />
+    </>
+  ),
+};
+
+function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
+interface NavLink {
+  href: string;
+  label: string;
+  icon: IconName;
+}
+
+const GROUPS: { title: string; links: NavLink[] }[] = [
+  {
+    title: "Overview",
+    links: [{ href: "/", label: "Dashboard", icon: "dashboard" }],
+  },
+  {
+    title: "Manage",
+    links: [
+      { href: "/accounts", label: "Facebook Accounts", icon: "accounts" },
+      { href: "/pages", label: "Pages", icon: "pages" },
+      { href: "/media", label: "Media Library", icon: "media" },
+    ],
+  },
+  {
+    title: "Posting",
+    links: [
+      { href: "/batch", label: "Create Batch", icon: "batch" },
+      { href: "/import", label: "Import", icon: "import" },
+      { href: "/queue", label: "Queue", icon: "queue" },
+    ],
+  },
+  {
+    title: "System",
+    links: [
+      { href: "/history", label: "History / Logs", icon: "history" },
+      { href: "/settings", label: "Settings", icon: "settings" },
+    ],
+  },
 ];
 
-export default function Nav() {
-  const pathname = usePathname();
+const ALL_LINKS = GROUPS.flatMap((g) => g.links);
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+function StatusPill({ dark = false }: { dark?: boolean }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">
-            f
-          </span>
-          <span className="leading-tight">
-            <span className="block font-semibold">FB Page Poster</span>
-            <span className="block text-xs text-slate-500">Official Graph API · Pages only</span>
-          </span>
-        </Link>
-        <nav className="flex flex-wrap gap-1">
-          {LINKS.map((l) => {
-            const active =
-              l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+        dark
+          ? "bg-white/10 text-slate-200 ring-1 ring-white/15"
+          : "bg-brand-soft text-brand-dark ring-1 ring-brand/20"
+      }`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      Graph API · Pages only
+    </span>
+  );
+}
+
+export default function Nav({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? "/";
+  const current = ALL_LINKS.find((l) => isActive(pathname, l.href)) ?? ALL_LINKS[0];
+
+  return (
+    <div className="min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-gradient-to-b from-[#0b1a33] via-[#0e2142] to-[#0a1526] text-slate-300 shadow-xl lg:flex">
+        <div className="border-b border-white/10 px-5 py-5">
+          <Link href="/" aria-label="FB Page Poster home">
+            <Logo size={42} />
+          </Link>
+        </div>
+
+        <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4" aria-label="Main">
+          {GROUPS.map((group) => (
+            <div key={group.title} className="mb-5 last:mb-0">
+              <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                {group.title}
+              </p>
+              <ul className="space-y-1">
+                {group.links.map((l) => {
+                  const active = isActive(pathname, l.href);
+                  return (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                          active
+                            ? "bg-gradient-to-r from-brand to-[#6d4bd8] text-white shadow-lg shadow-brand/25"
+                            : "text-slate-300 hover:bg-white/[0.07] hover:text-white"
+                        }`}
+                      >
+                        <Icon
+                          name={l.icon}
+                          className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-slate-400 group-hover:text-slate-200"}`}
+                        />
+                        <span className="truncate">{l.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="border-t border-white/10 p-4">
+          <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-3 ring-1 ring-white/10">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-[#7c3aed] text-xs font-bold text-white">
+              AD
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-medium text-white">Admin</span>
+              <span className="block truncate text-xs text-slate-400">
+                Local workspace · tokens encrypted
+              </span>
+            </span>
+            <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-emerald-400" title="Ready" />
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile / tablet top bar */}
+      <header className="sticky top-0 z-30 bg-[#0b1a33] text-white shadow-md lg:hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="FB Page Poster home">
+            <LogoMark size={34} />
+            <span className="leading-tight">
+              <span className="block text-sm font-semibold">FB Page Poster</span>
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Admin Panel
+              </span>
+            </span>
+          </Link>
+          <StatusPill dark />
+        </div>
+        <nav className="sidebar-scroll flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Main">
+          {ALL_LINKS.map((l) => {
+            const active = isActive(pathname, l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${
-                  active
-                    ? "bg-brand-soft text-brand-dark"
-                    : "text-slate-600 hover:bg-slate-100"
+                aria-current={active ? "page" : undefined}
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-medium transition ${
+                  active ? "bg-brand text-white" : "bg-white/[0.07] text-slate-300 hover:text-white"
                 }`}
               >
+                <Icon name={l.icon} className="h-4 w-4" />
                 {l.label}
               </Link>
             );
           })}
         </nav>
+      </header>
+
+      {/* Content column */}
+      <div className="flex min-h-screen flex-col lg:pl-[248px]">
+        <div className="sticky top-0 z-20 hidden items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-6 py-3.5 backdrop-blur lg:flex">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              FB Page Poster
+            </p>
+            <h1 className="truncate text-lg font-semibold leading-tight text-ink">
+              {current.label}
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <StatusPill />
+            <Link
+              href="/batch"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
+            >
+              + Create Batch
+            </Link>
+          </div>
+        </div>
+
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          {children}
+        </main>
+
+        <footer className="border-t border-slate-200/80 bg-white/70 px-4 py-2.5 text-center text-xs text-slate-400 sm:px-6 lg:text-left">
+          FB Page Poster · Official Meta Graph API · Pages only · Runs locally, tokens stay
+          encrypted on this machine
+        </footer>
       </div>
-    </header>
+    </div>
   );
 }

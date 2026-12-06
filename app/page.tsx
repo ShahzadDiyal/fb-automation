@@ -38,7 +38,7 @@ export default function DashboardPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <h1 className="text-2xl font-semibold lg:hidden">Dashboard</h1>
           <p className="text-sm text-slate-500">
             Batch posting to Facebook Pages through the official Graph API. No browser automation.
           </p>
@@ -70,12 +70,35 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
-        {stats.map(([label, value, href]) => (
-          <Link key={label} href={href} className="rounded-xl bg-white p-4 shadow-card transition hover:shadow-md">
-            <p className="text-2xl font-semibold">{value}</p>
-            <p className="mt-0.5 text-xs text-slate-500">{label}</p>
-          </Link>
-        ))}
+        {stats.map(([label, value, href], i) => {
+          const accents = [
+            "from-brand to-[#5b5bd6]",
+            "from-[#7c3aed] to-[#a855f7]",
+            "from-[#0ea5e9] to-[#2563eb]",
+            "from-[#f59e0b] to-[#f97316]",
+            "from-[#06b6d4] to-[#0ea5e9]",
+            "from-[#10b981] to-[#059669]",
+            "from-[#ef4444] to-[#e11d48]",
+          ];
+          return (
+            <Link
+              key={label}
+              href={href}
+              className="group relative overflow-hidden rounded-xl border border-slate-200/70 bg-white p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <span
+                className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accents[i % accents.length]}`}
+              />
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {label}
+              </p>
+              <p className="mt-1.5 text-[28px] font-semibold leading-none text-ink">{value}</p>
+              <p className="mt-2 text-xs font-medium text-brand opacity-0 transition group-hover:opacity-100">
+                Open →
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
       <Card title="Recent activity">

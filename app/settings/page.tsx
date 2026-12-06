@@ -81,7 +81,7 @@ function SettingsInner() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Settings</h1>
+        <h1 className="text-2xl font-semibold lg:hidden">Settings</h1>
         <p className="text-sm text-slate-500">
           Meta app credentials, defaults, saved locations and caption templates.
         </p>
