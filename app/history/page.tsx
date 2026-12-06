@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Badge, Card, Empty, Shimmer, api, btnGhost, fmtDateTime, statusTone, usePolling,
+} from "@/components/ui";
+
+interface JobRow {
+  id: string; batchId: string; pageName: string; caption: string;
+  imageIds: string[]; locationName: string; cta: string; status: string;
+  attempts: number; fbPostId: string | null; fbPostUrl: string | null;
+  error: string | null; warning: string | null; finishedAt: string | null;
+}
+interface HistoryData {
+  jobs: JobRow[];
+  logs: { id: string; ts: string; level: string; message: string }[];
+}
+
+export default function HistoryPage() {
+  const { data, error, reload } = usePolling<HistoryData>("/api/history", 10000);
+  const [filter, setFilter] = useState("all");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function retry(jobId: string) {
+    const r = await api<{ retried: number }>("/api/queue", {
+      method: "POST",
+      body: JSON.stringify({ action: "retry-failed", jobId }),
+    });
+    setNotice(`Re-queued ${r.retried} post(s). Watch it in the Queue.`);
+    reload();
+  }
+
+  if (error) return <p className="text-red-700">{error}</p>;
+  if (!data) return <Shimmer rows={3} />;
+
+  const jobs = data.jobs.filter((j) => filter === "all" || j.status === filter);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">History / Logs</h1>
+        <p className="text-sm text-slate-500">
+          Every posting attempt with its Facebook post link or the exact error Facebook returned.
+        </p>
+      </div>
+
+      {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
+
+      <Card
+        title={`Posts (${jobs.length})`}
+        action={
+          <div className="flex gap-1.5">
+            {["all", "done", "failed", "cancelled"].map((f) => (
+              <button key={f} onClick={() => setFilter(f)}
+                className={`rounded-xl px-3 py-1 text-sm font-medium capitalize ${
+                  filter === f ? "bg-brand text-white" : "bg-slate-100 text-slate-600"
+                }`}>
+                {f}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {jobs.length === 0 ? (
+          <Empty title="No posts in history yet" hint="Finished and failed posts will be listed here with links and errors." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[880px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pr-3">Page</th>
+                  <th className="py-2 pr-3">Post</th>
+                  <th className="py-2 pr-3">Finished</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {jobs.map((job) => (
+                  <tr key={job.id} className="border-b border-slate-100 align-top">
+                    <td className="py-2.5 pr-3 font-medium">{job.pageName}</td>
+                    <td className="max-w-xs py-2.5 pr-3">
+                      <p className="line-clamp-2 whitespace-pre-line">{job.caption || "(image post)"}</p>
+                      <p className="text-xs text-slate-400">
+                        {job.imageIds.length} image(s) · CTA {job.cta}
+                        {job.locationName ? ` · 📍 ${job.locationName}` : ""}
+                        {job.attempts > 1 ? ` · ${job.attempts} attempts` : ""}
+                      </p>
+                    </td>
+                    <td className="py-2.5 pr-3 text-slate-600">{fmtDateTime(job.finishedAt)}</td>
+                    <td className="py-2.5 pr-3"><Badge tone={statusTone(job.status)}>{job.status}</Badge></td>
+                    <td className="py-2.5">
+                      {job.fbPostUrl ? (
+                        <a href={job.fbPostUrl} target="_blank" rel="noreferrer"
+                          className="text-brand hover:underline">
+                          View on Facebook ↗
+                        </a>
+                      ) : null}
+                      {job.fbPostId && <p className="text-xs text-slate-400">Post ID {job.fbPostId}</p>}
+                      {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
+                      {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
+                      {job.status === "failed" && (
+                        <button className={`${btnGhost} mt-1 !py-1 text-xs`} onClick={() => retry(job.id)}>
+                          Retry this post
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="System logs">
+        {data.logs.length === 0 ? (
+          <Empty title="No logs yet" />
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {data.logs.map((log) => (
+              <li key={log.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-sm">
+                <Badge tone={log.level === "error" ? "red" : log.level === "warn" ? "amber" : "blue"}>
+                  {log.level}
+                </Badge>
+                <span className="min-w-0 flex-1 break-words">{log.message}</span>
+                <span className="text-xs text-slate-400">{fmtDateTime(log.ts)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,257 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import {
+  Badge, Card, Shimmer, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
+} from "@/components/ui";
+
+interface SettingsData {
+  appId: string;
+  hasSecret: boolean;
+  secretFromEnv: boolean;
+  graphVersion: string;
+  defaultGapMinutes: number;
+  timezone: string;
+  locations: { id: string; name: string; placeId: string }[];
+  templates: { id: string; name: string; body: string }[];
+  encryptionWarning: boolean;
+  appUrl: string;
+}
+
+function SettingsInner() {
+  const params = useSearchParams();
+  const [data, setData] = useState<SettingsData | null>(null);
+  const [appId, setAppId] = useState("");
+  const [appSecret, setAppSecret] = useState("");
+  const [graphVersion, setGraphVersion] = useState("v21.0");
+  const [gap, setGap] = useState(5);
+  const [timezone, setTimezone] = useState("Asia/Karachi");
+  const [locations, setLocations] = useState<SettingsData["locations"]>([]);
+  const [templates, setTemplates] = useState<SettingsData["templates"]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api<SettingsData>("/api/settings")
+      .then((s) => {
+        setData(s);
+        setAppId(s.appId);
+        setGraphVersion(s.graphVersion);
+        setGap(s.defaultGapMinutes);
+        setTimezone(s.timezone);
+        setLocations(s.locations);
+        setTemplates(s.templates);
+      })
+      .catch((e) => setNotice(e instanceof Error ? e.message : "Failed to load settings"));
+  }, []);
+
+  async function save() {
+    setSaving(true);
+    setNotice(null);
+    try {
+      await api("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          appId,
+          appSecret, // blank keeps the saved secret; it is never sent back to the browser
+          graphVersion,
+          defaultGapMinutes: gap,
+          timezone,
+          locations,
+          templates,
+        }),
+      });
+      setAppSecret("");
+      const fresh = await api<SettingsData>("/api/settings");
+      setData(fresh);
+      setLocations(fresh.locations);
+      setTemplates(fresh.templates);
+      setNotice("Settings saved. App Secret is stored encrypted on the server only.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!data) return <Shimmer rows={3} />;
+  const redirectUri = `${data.appUrl.replace(/\/$/, "")}/api/auth/facebook/callback`;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <p className="text-sm text-slate-500">
+          Meta app credentials, defaults, saved locations and caption templates.
+        </p>
+      </div>
+
+      {params.get("error") && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          {params.get("error")}
+        </div>
+      )}
+      {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
+      {data.encryptionWarning && (
+        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+          <strong>ENCRYPTION_KEY is not set.</strong> Tokens use a dev-only key. Generate one and
+          put it in <code>.env.local</code>:{" "}
+          <code>node -e &quot;console.log(require(&apos;crypto&apos;).randomBytes(32).toString(&apos;hex&apos;))&quot;</code>
+        </div>
+      )}
+
+      <Card title="Meta App">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className={labelCls}>App ID</label>
+            <input className={inputCls} value={appId} onChange={(e) => setAppId(e.target.value)}
+              placeholder="e.g. 1234567890123456" autoComplete="off" />
+          </div>
+          <div>
+            <label className={labelCls}>
+              App Secret {data.hasSecret && <Badge tone="green">saved{data.secretFromEnv ? " (from .env)" : ""}</Badge>}
+            </label>
+            <input type="password" className={inputCls} value={appSecret}
+              onChange={(e) => setAppSecret(e.target.value)}
+              placeholder={data.hasSecret ? "••••••••  (leave blank to keep)" : "Paste App Secret"}
+              autoComplete="new-password" />
+            <p className="mt-1 text-xs text-slate-500">
+              Saved encrypted (AES-256-GCM) on the server. It is never shown again in the browser.
+            </p>
+          </div>
+          <div>
+            <label className={labelCls}>Graph API version</label>
+            <input className={inputCls} value={graphVersion}
+              onChange={(e) => setGraphVersion(e.target.value)} placeholder="v21.0" />
+          </div>
+          <div>
+            <label className={labelCls}>OAuth redirect URI (add this in Meta app → Facebook Login → Settings)</label>
+            <input className={inputCls} value={redirectUri} readOnly
+              onFocus={(e) => e.target.select()} />
+          </div>
+        </div>
+        <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
+          <li>developers.facebook.com → My Apps → Create App (type: Business).</li>
+          <li>Add the <strong>Facebook Login</strong> product; paste the redirect URI above into Valid OAuth Redirect URIs.</li>
+          <li>Copy App ID + App Secret from App settings → Basic into the fields above and Save. Never paste the secret in chat.</li>
+          <li>App roles → Roles: add every other ID you will connect as Tester, and accept the invite on that ID.</li>
+          <li>Then connect IDs from Facebook Accounts (log out of Facebook between IDs). Full step-by-step keys guide (Roman Urdu) is in the project file <code>SETUP-KEYS.md</code>.</li>
+        </ol>
+      </Card>
+
+      <Card title="Posting defaults">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className={labelCls}>Default gap between posts per Page (minutes)</label>
+            <input type="number" min={0} max={1440} className={inputCls} value={gap}
+              onChange={(e) => setGap(Math.max(0, Number(e.target.value) || 0))} />
+          </div>
+          <div>
+            <label className={labelCls}>Timezone</label>
+            <input className={inputCls} value={timezone} onChange={(e) => setTimezone(e.target.value)}
+              placeholder="Asia/Karachi" list="tz-list" />
+            <datalist id="tz-list">
+              <option value="Asia/Karachi" />
+              <option value="Europe/London" />
+              <option value="UTC" />
+            </datalist>
+          </div>
+        </div>
+      </Card>
+
+      <Card
+        title={`Saved locations (${locations.length}) — rotated across posts in a batch`}
+        action={
+          <button className={btnGhost}
+            onClick={() => setLocations((prev) => [...prev, { id: "", name: "", placeId: "" }])}>
+            + Add location
+          </button>
+        }
+      >
+        {locations.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No saved locations yet. Add London micro-areas (Camden Town, Brixton, Stratford…)
+            with their Facebook Place IDs so posts can rotate location tags.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {locations.map((loc, i) => (
+              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <input className={inputCls} value={loc.name} placeholder="Location name, e.g. Camden Town, London"
+                  onChange={(e) =>
+                    setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, name: e.target.value } : l)))
+                  } />
+                <input className={inputCls} value={loc.placeId} placeholder="Facebook Place ID (numeric, for the tag)"
+                  onChange={(e) =>
+                    setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, placeId: e.target.value } : l)))
+                  } />
+                <button className={btnDanger}
+                  onClick={() => setLocations((prev) => prev.filter((_, j) => j !== i))}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-slate-500">
+          The name fills {"{location}"} in captions. The Place ID is what Facebook accepts as the
+          location tag — free text alone cannot be tagged.
+        </p>
+      </Card>
+
+      <Card
+        title={`Caption templates (${templates.length})`}
+        action={
+          <button className={btnGhost}
+            onClick={() => setTemplates((prev) => [...prev, { id: "", name: "", body: "" }])}>
+            + Add template
+          </button>
+        }
+      >
+        {templates.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No templates yet. Save your standard sofa/wardrobe post text here with {"{location}"},
+            {" {page}"} and {"{index}"} placeholders.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {templates.map((tpl, i) => (
+              <div key={i} className="rounded-xl border border-slate-200 p-4">
+                <div className="mb-2 flex gap-2">
+                  <input className={inputCls} value={tpl.name} placeholder="Template name, e.g. Sofa standard"
+                    onChange={(e) =>
+                      setTemplates((prev) => prev.map((t, j) => (j === i ? { ...t, name: e.target.value } : t)))
+                    } />
+                  <button className={btnDanger}
+                    onClick={() => setTemplates((prev) => prev.filter((_, j) => j !== i))}>
+                    Remove
+                  </button>
+                </div>
+                <textarea className={`${inputCls} min-h-28`} value={tpl.body}
+                  placeholder={"🛋️ … {location} …"}
+                  onChange={(e) =>
+                    setTemplates((prev) => prev.map((t, j) => (j === i ? { ...t, body: e.target.value } : t)))
+                  } />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="flex justify-end">
+        <button className={btnPrimary} disabled={saving} onClick={save}>
+          {saving ? "Saving…" : "Save all settings"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<Shimmer />}>
+      <SettingsInner />
+    </Suspense>
+  );
+}

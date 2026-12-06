@@ -1,0 +1,444 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Badge, Card, Empty, Shimmer, api, btnGhost, btnPrimary, inputCls, labelCls,
+} from "@/components/ui";
+
+interface PageRow {
+  id: string; accountId: string; name: string; enabled: boolean;
+  defaults: { locationName: string; placeId: string; whatsapp: string; captionTemplate: string };
+}
+interface MediaItem { id: string; originalName: string; tag: string }
+interface SettingsData {
+  defaultGapMinutes: number;
+  locations: { id: string; name: string; placeId: string }[];
+  templates: { id: string; name: string; body: string }[];
+}
+interface PreviewPost {
+  key: string;
+  pageId: string;
+  pageName: string;
+  index: number;
+  caption: string;
+  imageIds: string[];
+  locationName: string;
+  placeId: string;
+  whatsapp: string;
+}
+
+export default function BatchPage() {
+  const router = useRouter();
+  const [accounts, setAccounts] = useState<{ id: string; name: string; status: string }[]>([]);
+  const [pages, setPages] = useState<PageRow[]>([]);
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [settings, setSettings] = useState<SettingsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [selectedPages, setSelectedPages] = useState<Set<string>>(new Set());
+  const [postsPerPage, setPostsPerPage] = useState(10);
+  const [imagesPerPost, setImagesPerPost] = useState(1);
+  const [selectedMedia, setSelectedMedia] = useState<Set<string>>(new Set());
+  const [mediaTag, setMediaTag] = useState("all");
+  const [template, setTemplate] = useState("");
+  const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
+  const [gapMinutes, setGapMinutes] = useState(5);
+  const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
+  const [scheduledFor, setScheduledFor] = useState("");
+  const [preview, setPreview] = useState<PreviewPost[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      api<{ accounts: typeof accounts; pages: PageRow[] }>("/api/pages"),
+      api<{ media: MediaItem[] }>("/api/media"),
+      api<SettingsData>("/api/settings"),
+    ])
+      .then(([p, m, s]) => {
+        setAccounts(p.accounts);
+        setPages(p.pages);
+        setMedia(m.media);
+        setSettings(s);
+        setGapMinutes(s.defaultGapMinutes);
+        setSelectedPages(new Set(p.pages.filter((x) => x.enabled).map((x) => x.id)));
+        if (s.templates[0]) setTemplate(s.templates[0].body);
+      })
+      .catch((e) => setLoadError(e instanceof Error ? e.message : "Failed to load"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const mediaTags = useMemo(
+    () => Array.from(new Set(media.map((m) => m.tag))).sort(),
+    [media]
+  );
+  const visibleMedia = media.filter((m) => mediaTag === "all" || m.tag === mediaTag);
+  const mediaById = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
+
+  function toggle(setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) {
+    setter((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function generatePreview() {
+    setNotice(null);
+    const chosenPages = pages.filter((p) => selectedPages.has(p.id));
+    if (!chosenPages.length) return setNotice("Select at least one Page.");
+    const imagePool = media.filter((m) => selectedMedia.has(m.id)).map((m) => m.id);
+    if (imagesPerPost > 0 && !imagePool.length) {
+      return setNotice("Select at least one image, or set images per post to 0 for text-only posts.");
+    }
+    const locations = settings?.locations ?? [];
+    const posts: PreviewPost[] = [];
+
+    chosenPages.forEach((page, pageIdx) => {
+      for (let i = 0; i < postsPerPage; i++) {
+        // Rotate locations across posts; fall back to the Page default.
+        const loc = locations.length
+          ? locations[(i + pageIdx) % locations.length]
+          : { name: page.defaults.locationName, placeId: page.defaults.placeId };
+        // Auto-rotate images; offset per Page so Pages do not start identically.
+        const imageIds: string[] = [];
+        for (let k = 0; k < imagesPerPost; k++) {
+          const at = (pageIdx * postsPerPage + i * imagesPerPost + k) % imagePool.length;
+          imageIds.push(imagePool[at]);
+        }
+        const body = template.trim() || page.defaults.captionTemplate || "";
+        const caption = body
+          .replaceAll("{location}", loc.name || "")
+          .replaceAll("{page}", page.name)
+          .replaceAll("{index}", String(i + 1));
+        posts.push({
+          key: `${page.id}-${i}`,
+          pageId: page.id,
+          pageName: page.name,
+          index: i + 1,
+          caption,
+          imageIds,
+          locationName: loc.name || "",
+          placeId: loc.placeId || "",
+          whatsapp: page.defaults.whatsapp || "",
+        });
+      }
+    });
+    setPreview(posts);
+    setNotice(
+      `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s). ` +
+        `Edit any caption, location or images below, then press Run.`
+    );
+  }
+
+  async function run() {
+    if (!preview.length) return setNotice("Generate the preview first.");
+    if (scheduleMode === "later" && !scheduledFor) {
+      return setNotice("Pick a schedule date/time, or switch to Publish now.");
+    }
+    setRunning(true);
+    setNotice(null);
+    try {
+      const r = await api<{ batchId: string; total: number }>("/api/batches", {
+        method: "POST",
+        body: JSON.stringify({
+          posts: preview.map((p) => ({
+            pageId: p.pageId,
+            caption: p.caption,
+            imageIds: p.imageIds,
+            locationName: p.locationName,
+            placeId: p.placeId,
+            whatsapp: p.whatsapp,
+          })),
+          gapMinutes,
+          cta,
+          scheduledFor:
+            scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
+        }),
+      });
+      router.push(`/queue?batch=${r.batchId}`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not start batch");
+      setRunning(false);
+    }
+  }
+
+  if (loading) return <Shimmer rows={4} />;
+  if (loadError) return <p className="text-red-700">{loadError}</p>;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">Create Batch</h1>
+        <p className="text-sm text-slate-500">
+          Select IDs&apos; Pages → posts per Page → images → caption/location/CTA → preview → one
+          Run. The queue then posts automatically with spacing between posts on each Page.
+        </p>
+      </div>
+
+      {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
+
+      <Card title="1 · Select Pages">
+        {pages.length === 0 ? (
+          <Empty title="No Pages connected" hint="Connect a Facebook ID first; its Pages will show here." />
+        ) : (
+          <div className="space-y-4">
+            {accounts.map((account) => {
+              const own = pages.filter((p) => p.accountId === account.id);
+              if (!own.length) return null;
+              return (
+                <div key={account.id}>
+                  <p className="mb-2 text-sm font-medium">
+                    {account.name}{" "}
+                    <Badge tone={account.status === "connected" ? "green" : "red"}>
+                      {account.status.replace(/_/g, " ")}
+                    </Badge>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {own.map((page) => (
+                      <label
+                        key={page.id}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+                          selectedPages.has(page.id)
+                            ? "border-brand bg-brand-soft"
+                            : "border-slate-300 bg-white"
+                        }`}
+                      >
+                        <input type="checkbox" className="h-4 w-4 accent-[#1877f2]"
+                          checked={selectedPages.has(page.id)}
+                          onChange={() => toggle(setSelectedPages, page.id)} />
+                        {page.name}
+                        {!page.enabled && <span className="text-xs text-slate-400">(disabled)</span>}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <Card title="2 · Posts, images, caption, CTA">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <label className={labelCls}>Posts per Page</label>
+            <input type="number" min={1} max={50} className={inputCls} value={postsPerPage}
+              onChange={(e) => setPostsPerPage(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+          </div>
+          <div>
+            <label className={labelCls}>Images per post (0–10)</label>
+            <input type="number" min={0} max={10} className={inputCls} value={imagesPerPost}
+              onChange={(e) => setImagesPerPost(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} />
+          </div>
+          <div>
+            <label className={labelCls}>CTA button</label>
+            <select className={inputCls} value={cta} onChange={(e) => setCta(e.target.value as typeof cta)}>
+              <option value="none">None</option>
+              <option value="message">Get messages (Messenger)</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="call">Call now</option>
+            </select>
+            <p className="mt-1 text-xs text-slate-500">
+              API may reject CTA buttons on organic posts — then it posts without the button and
+              logs a clear warning (never silently).
+            </p>
+          </div>
+          <div>
+            <label className={labelCls}>Gap between posts per Page (minutes)</label>
+            <input type="number" min={0} max={1440} className={inputCls} value={gapMinutes}
+              onChange={(e) => setGapMinutes(Math.max(0, Number(e.target.value) || 0))} />
+            <p className="mt-1 text-xs text-slate-500">
+              Spacing protects Pages from spam/rate limits. Do not use 0 for big batches.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div>
+            <label className={labelCls}>Caption template — placeholders {"{location}"} {"{page}"} {"{index}"}</label>
+            {(settings?.templates.length ?? 0) > 0 && (
+              <select className={`${inputCls} mb-2`} defaultValue=""
+                onChange={(e) => {
+                  const t = settings!.templates.find((x) => x.id === e.target.value);
+                  if (t) setTemplate(t.body);
+                }}>
+                <option value="">Load a saved template…</option>
+                {settings!.templates.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            )}
+            <textarea className={`${inputCls} min-h-36`} value={template}
+              onChange={(e) => setTemplate(e.target.value)}
+              placeholder={"🛋️ Sofas available in {location}!\nFree UK delivery · Cash on delivery\n📲 Call / WhatsApp +44 7529 661726"} />
+            <p className="mt-1 text-xs text-slate-500">
+              Locations rotate from your saved list in Settings ({settings?.locations.length ?? 0} saved).
+              No saved locations = each Page&apos;s default location is used.
+            </p>
+          </div>
+
+          <div>
+            <label className={labelCls}>
+              Images for this batch ({selectedMedia.size} selected) — auto-rotated across posts
+            </label>
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {["all", ...mediaTags].map((t) => (
+                <button key={t} onClick={() => setMediaTag(t)}
+                  className={`rounded-xl px-3 py-1 text-sm font-medium ${
+                    mediaTag === t ? "bg-brand text-white" : "bg-slate-100 text-slate-600"
+                  }`}>
+                  {t}
+                </button>
+              ))}
+              <button className={`${btnGhost} !py-1 text-xs`}
+                onClick={() => setSelectedMedia(new Set(visibleMedia.map((m) => m.id)))}>
+                Select all shown
+              </button>
+              <button className={`${btnGhost} !py-1 text-xs`} onClick={() => setSelectedMedia(new Set())}>
+                Clear
+              </button>
+            </div>
+            {media.length === 0 ? (
+              <Empty title="Media Library is empty" hint="Upload images first, then come back." />
+            ) : (
+              <div className="grid max-h-72 grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
+                {visibleMedia.map((m) => (
+                  <button key={m.id} type="button" title={m.originalName}
+                    onClick={() => toggle(setSelectedMedia, m.id)}
+                    className={`relative overflow-hidden rounded-xl border-2 ${
+                      selectedMedia.has(m.id) ? "border-brand" : "border-transparent"
+                    }`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/media/file/${m.id}`} alt={m.originalName}
+                      className="aspect-square w-full object-cover" loading="lazy" />
+                    {selectedMedia.has(m.id) && (
+                      <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-xs text-white">✓</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="mt-1 text-xs text-slate-500">
+              Need more images? <Link href="/media" className="text-brand hover:underline">Open Media Library</Link>.
+              Per-post images can be changed manually in the preview.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-end gap-4">
+          <div>
+            <label className={labelCls}>When</label>
+            <select className={inputCls} value={scheduleMode}
+              onChange={(e) => setScheduleMode(e.target.value as typeof scheduleMode)}>
+              <option value="now">Publish now (queue starts immediately)</option>
+              <option value="later">Schedule start time</option>
+            </select>
+          </div>
+          {scheduleMode === "later" && (
+            <div>
+              <label className={labelCls}>Start date &amp; time</label>
+              <input type="datetime-local" className={inputCls} value={scheduledFor}
+                onChange={(e) => setScheduledFor(e.target.value)} />
+            </div>
+          )}
+          <button className={btnPrimary} onClick={generatePreview}>Generate preview</button>
+        </div>
+      </Card>
+
+      {preview.length > 0 && (
+        <Card
+          title={`3 · Preview (${preview.length} posts)`}
+          action={
+            <button className={btnPrimary} disabled={running} onClick={run}>
+              {running ? "Starting…" : `▶ Run — post ${preview.length} post(s)`}
+            </button>
+          }
+        >
+          <div className="space-y-3">
+            {preview.map((post, i) => (
+              <div key={post.key} className="rounded-xl border border-slate-200 p-4">
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                  <Badge tone="blue">{post.pageName}</Badge>
+                  <span className="text-slate-500">Post {post.index}</span>
+                  <span className="text-slate-400">
+                    starts after ~{Math.round((post.index - 1) * gapMinutes)} min on this Page
+                  </span>
+                </div>
+                <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
+                  <textarea
+                    className={`${inputCls} min-h-28`}
+                    value={post.caption}
+                    onChange={(e) =>
+                      setPreview((prev) =>
+                        prev.map((p, j) => (j === i ? { ...p, caption: e.target.value } : p))
+                      )
+                    }
+                  />
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {post.imageIds.length === 0 && (
+                        <span className="text-xs text-slate-400">Text-only post</span>
+                      )}
+                      {post.imageIds.map((id) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={id} src={`/api/media/file/${id}`}
+                          alt={mediaById.get(id)?.originalName ?? ""}
+                          className="h-14 w-14 rounded-xl object-cover" />
+                      ))}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Images for this post (Ctrl/Cmd-click)</label>
+                      <select multiple size={4} className={inputCls} value={post.imageIds}
+                        onChange={(e) => {
+                          const ids = Array.from(e.target.selectedOptions).map((o) => o.value).slice(0, 10);
+                          setPreview((prev) =>
+                            prev.map((p, j) => (j === i ? { ...p, imageIds: ids } : p))
+                          );
+                        }}>
+                        {media.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            [{m.tag}] {m.originalName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className={labelCls}>Location name</label>
+                        <input className={inputCls} value={post.locationName}
+                          onChange={(e) =>
+                            setPreview((prev) =>
+                              prev.map((p, j) => (j === i ? { ...p, locationName: e.target.value } : p))
+                            )
+                          } />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Place ID (tag)</label>
+                        <input className={inputCls} value={post.placeId} placeholder="optional"
+                          onChange={(e) =>
+                            setPreview((prev) =>
+                              prev.map((p, j) => (j === i ? { ...p, placeId: e.target.value } : p))
+                            )
+                          } />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button className={btnPrimary} disabled={running} onClick={run}>
+              {running ? "Starting…" : `▶ Run — post ${preview.length} post(s)`}
+            </button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

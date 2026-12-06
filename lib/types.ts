@@ -1,0 +1,135 @@
+export type CtaType = "none" | "message" | "whatsapp" | "call";
+
+export interface SavedLocation {
+  id: string;
+  name: string;
+  placeId: string;
+}
+
+export interface CaptionTemplate {
+  id: string;
+  name: string;
+  body: string;
+}
+
+export interface Settings {
+  appId: string;
+  appSecretEnc: string; // AES-256-GCM encrypted, never sent to client
+  graphVersion: string;
+  defaultGapMinutes: number;
+  timezone: string;
+  locations: SavedLocation[];
+  templates: CaptionTemplate[];
+}
+
+export type AccountStatus = "connected" | "needs_reconnect" | "error";
+
+export interface FbAccount {
+  id: string; // internal id
+  fbUserId: string;
+  name: string;
+  userTokenEnc: string;
+  tokenExpiresAt: string | null; // ISO; long-lived user token ~60 days
+  status: AccountStatus;
+  connectedAt: string;
+  lastSyncAt: string | null;
+  lastError: string | null;
+}
+
+export interface PageDefaults {
+  locationName: string;
+  placeId: string;
+  whatsapp: string;
+  captionTemplate: string;
+}
+
+export interface FbPage {
+  id: string; // Facebook Page ID
+  accountId: string; // internal account id
+  name: string;
+  category: string | null;
+  pictureUrl: string | null;
+  pageTokenEnc: string;
+  enabled: boolean;
+  defaults: PageDefaults;
+  updatedAt: string;
+}
+
+export interface MediaItem {
+  id: string;
+  filename: string; // stored name under uploads/
+  originalName: string;
+  mime: string;
+  size: number;
+  hash: string; // sha256 of file bytes, for duplicate detection
+  tag: string; // e.g. sofas / wardrobes
+  createdAt: string;
+}
+
+export type BatchStatus =
+  | "queued"
+  | "running"
+  | "paused"
+  | "completed"
+  | "partial"
+  | "cancelled";
+
+export interface Batch {
+  id: string;
+  createdAt: string;
+  status: BatchStatus;
+  gapMinutes: number;
+  cta: CtaType;
+  scheduledFor: string | null;
+  total: number;
+}
+
+export type JobStatus =
+  | "pending"
+  | "running"
+  | "done"
+  | "failed"
+  | "cancelled";
+
+export interface Job {
+  id: string;
+  batchId: string;
+  accountId: string;
+  pageId: string;
+  pageName: string;
+  caption: string;
+  imageIds: string[];
+  locationName: string;
+  placeId: string;
+  cta: CtaType;
+  whatsapp: string;
+  runAfter: string; // ISO; queue will not run before this (schedule + gap spacing)
+  status: JobStatus;
+  attempts: number;
+  fbPostId: string | null;
+  fbPostUrl: string | null;
+  error: string | null;
+  warning: string | null;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
+export interface LogEntry {
+  id: string;
+  ts: string;
+  level: "info" | "warn" | "error";
+  message: string;
+  batchId?: string;
+  jobId?: string;
+}
+
+export interface Store {
+  settings: Settings;
+  accounts: FbAccount[];
+  pages: FbPage[];
+  media: MediaItem[];
+  batches: Batch[];
+  jobs: Job[];
+  logs: LogEntry[];
+}

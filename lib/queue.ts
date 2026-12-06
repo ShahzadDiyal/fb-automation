@@ -1,0 +1,263 @@
+import { decrypt } from "./crypto";
+import { GraphError, publishJob } from "./graph";
+import { addLog, readStore, updateStore } from "./store";
+import type { BatchStatus, Job, Store } from "./types";
+
+/**
+ * In-process queue worker.
+ * - Ticks every 5s; started from instrumentation.ts and lazily from API routes.
+ * - A job runs only when runAfter <= now (schedule + per-page gap spacing
+ *   are baked into runAfter at batch creation and after retries).
+ * - Max 1 concurrent post per Page, max 3 overall; pages run staggered
+ *   because their runAfter values are offset at creation.
+ * - Transient errors: exponential backoff, max 3 attempts.
+ * - Token/checkpoint errors: job fails, account flagged needs_reconnect,
+ *   remaining pending jobs for that account are paused with a clear log.
+ */
+
+const MAX_CONCURRENT = 3;
+const MAX_ATTEMPTS = 3;
+const BACKOFF_MS = [30_000, 120_000, 300_000];
+
+let started = false;
+let ticking = false;
+const runningPages = new Set<string>();
+let runningCount = 0;
+
+export function ensureWorker() {
+  if (started) return;
+  if (process.env.NEXT_PHASE === "phase-production-build") return;
+  started = true;
+  const timer = setInterval(() => {
+    void tick();
+  }, 5000);
+  // Do not keep a CLI process alive just for the worker.
+  if (typeof timer.unref === "function") timer.unref();
+  void tick();
+}
+
+export function recomputeBatchStatus(store: Store, batchId: string) {
+  const batch = store.batches.find((b) => b.id === batchId);
+  if (!batch || batch.status === "paused" || batch.status === "cancelled") return;
+  const jobs = store.jobs.filter((j) => j.batchId === batchId);
+  const pending = jobs.some((j) => j.status === "pending" || j.status === "running");
+  if (pending) {
+    batch.status = jobs.some((j) => j.status === "running" || j.attempts > 0)
+      ? "running"
+      : "queued";
+    return;
+  }
+  const done = jobs.filter((j) => j.status === "done").length;
+  const failed = jobs.filter((j) => j.status === "failed").length;
+  batch.status =
+    failed === 0 ? "completed" : done === 0 ? "partial" : "partial";
+  if (jobs.every((j) => j.status === "cancelled")) batch.status = "cancelled";
+}
+
+async function tick() {
+  if (ticking) return;
+  ticking = true;
+  try {
+    const now = Date.now();
+    const store = readStore();
+    const pausedBatches = new Set(
+      store.batches
+        .filter((b) => b.status === "paused" || b.status === "cancelled")
+        .map((b) => b.id)
+    );
+    const due = store.jobs
+      .filter(
+        (j) =>
+          j.status === "pending" &&
+          !pausedBatches.has(j.batchId) &&
+          new Date(j.runAfter).getTime() <= now &&
+          !runningPages.has(j.pageId)
+      )
+      .sort((a, b) => a.runAfter.localeCompare(b.runAfter));
+
+    for (const job of due) {
+      if (runningCount >= MAX_CONCURRENT) break;
+      if (runningPages.has(job.pageId)) continue;
+      runningPages.add(job.pageId);
+      runningCount += 1;
+      void runJob(job.id).finally(() => {
+        runningPages.delete(job.pageId);
+        runningCount -= 1;
+        void tick();
+      });
+    }
+  } catch (e) {
+    console.error("[queue] tick failed", e);
+  } finally {
+    ticking = false;
+  }
+}
+
+async function runJob(jobId: string) {
+  // Claim the job.
+  const claimed = await updateStore((store) => {
+    const job = store.jobs.find((j) => j.id === jobId);
+    if (!job || job.status !== "pending") return null;
+    job.status = "running";
+    job.attempts += 1;
+    job.updatedAt = new Date().toISOString();
+    recomputeBatchStatus(store, job.batchId);
+    return structuredClone(job);
+  });
+  if (!claimed) return;
+
+  const store = readStore();
+  const page = store.pages.find((p) => p.id === claimed.pageId);
+  const mediaItems = claimed.imageIds
+    .map((id) => store.media.find((m) => m.id === id))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m));
+
+  try {
+    if (!page) throw new Error("Page no longer exists (account disconnected?).");
+    if (mediaItems.length !== claimed.imageIds.length) {
+      throw new Error("One or more selected images were deleted from the Media Library.");
+    }
+    const pageToken = decrypt(page.pageTokenEnc);
+    const result = await publishJob(claimed, pageToken, mediaItems);
+
+    await updateStore((s) => {
+      const job = s.jobs.find((j) => j.id === jobId);
+      if (!job) return;
+      job.status = "done";
+      job.fbPostId = result.postId;
+      job.fbPostUrl = `https://www.facebook.com/${result.postId}`;
+      job.error = null;
+      job.warning = result.warning;
+      job.finishedAt = new Date().toISOString();
+      job.updatedAt = job.finishedAt;
+      addLog(
+        s,
+        result.warning ? "warn" : "info",
+        `Posted to ${job.pageName}: ${job.fbPostUrl}${result.warning ? ` — ${result.warning}` : ""}`,
+        { batchId: job.batchId, jobId: job.id }
+      );
+      recomputeBatchStatus(s, job.batchId);
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    const graphErr = e instanceof GraphError ? e : null;
+    const transient = graphErr ? graphErr.transient || graphErr.httpStatus === 0 : false;
+    const authFatal = graphErr?.authFatal ?? false;
+
+    await updateStore((s) => {
+      const job = s.jobs.find((j) => j.id === jobId);
+      if (!job) return;
+      job.updatedAt = new Date().toISOString();
+      job.error = message;
+
+      if (authFatal) {
+        job.status = "failed";
+        job.finishedAt = job.updatedAt;
+        const account = s.accounts.find((a) => a.id === job.accountId);
+        if (account) {
+          account.status = "needs_reconnect";
+          account.lastError = message;
+        }
+        // Pause everything else waiting on this account: it will all fail the same way.
+        let paused = 0;
+        for (const other of s.jobs) {
+          if (
+            other.accountId === job.accountId &&
+            other.status === "pending"
+          ) {
+            const batch = s.batches.find((b) => b.id === other.batchId);
+            if (batch && batch.status !== "cancelled") {
+              batch.status = "paused";
+              paused += 1;
+            }
+          }
+        }
+        addLog(
+          s,
+          "error",
+          `Facebook token/checkpoint problem on ${job.pageName}: ${message}. ` +
+            `Reconnect the account, then resume the batch.${paused ? " Batch paused." : ""}`,
+          { batchId: job.batchId, jobId: job.id }
+        );
+      } else if (transient && job.attempts < MAX_ATTEMPTS) {
+        job.status = "pending";
+        const delay = BACKOFF_MS[Math.min(job.attempts - 1, BACKOFF_MS.length - 1)];
+        job.runAfter = new Date(Date.now() + delay).toISOString();
+        addLog(
+          s,
+          "warn",
+          `Temporary error posting to ${job.pageName} (attempt ${job.attempts}/${MAX_ATTEMPTS}): ${message}. Retrying at ${job.runAfter}.`,
+          { batchId: job.batchId, jobId: job.id }
+        );
+      } else {
+        job.status = "failed";
+        job.finishedAt = job.updatedAt;
+        addLog(s, "error", `Failed posting to ${job.pageName}: ${message}`, {
+          batchId: job.batchId,
+          jobId: job.id,
+        });
+      }
+      recomputeBatchStatus(s, job.batchId);
+    });
+  }
+}
+
+/** Re-queue failed jobs (one job, or all failed in a batch), spaced by the batch gap. */
+export async function retryFailed(filter: { jobId?: string; batchId?: string }) {
+  return updateStore((store) => {
+    const targets = store.jobs.filter(
+      (j) =>
+        j.status === "failed" &&
+        (!filter.jobId || j.id === filter.jobId) &&
+        (!filter.batchId || j.batchId === filter.batchId)
+    );
+    const perPageCount = new Map<string, number>();
+    for (const job of targets) {
+      const batch = store.batches.find((b) => b.id === job.batchId);
+      const gapMs = (batch?.gapMinutes ?? 5) * 60_000;
+      const idx = perPageCount.get(job.pageId) ?? 0;
+      perPageCount.set(job.pageId, idx + 1);
+      job.status = "pending";
+      job.attempts = 0;
+      job.error = null;
+      job.finishedAt = null;
+      job.runAfter = new Date(Date.now() + idx * gapMs).toISOString();
+      job.updatedAt = new Date().toISOString();
+      if (batch && (batch.status === "partial" || batch.status === "completed")) {
+        batch.status = "queued";
+      }
+    }
+    if (targets.length) {
+      addLog(store, "info", `Re-queued ${targets.length} failed post(s) for retry.`);
+    }
+    return targets.length;
+  });
+}
+
+export async function setBatchStatus(
+  batchId: string,
+  action: "pause" | "resume" | "cancel"
+): Promise<BatchStatus | null> {
+  return updateStore((store) => {
+    const batch = store.batches.find((b) => b.id === batchId);
+    if (!batch) return null;
+    if (action === "pause") batch.status = "paused";
+    if (action === "resume") {
+      batch.status = "queued";
+      recomputeBatchStatus(store, batchId);
+    }
+    if (action === "cancel") {
+      batch.status = "cancelled";
+      for (const job of store.jobs) {
+        if (job.batchId === batchId && job.status === "pending") {
+          job.status = "cancelled";
+          job.updatedAt = new Date().toISOString();
+        }
+      }
+    }
+    addLog(store, "info", `Batch ${batchId} ${action}d.`, { batchId });
+    return batch.status;
+  });
+}
+
+export type { Job };

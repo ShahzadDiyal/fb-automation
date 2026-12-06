@@ -1,0 +1,135 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export function Shimmer({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" aria-label="Loading">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="shimmer h-16 w-full" />
+      ))}
+    </div>
+  );
+}
+
+export function Card({
+  title,
+  children,
+  action,
+}: {
+  title?: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl bg-white p-5 shadow-card">
+      {(title || action) && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
+      <p className="font-medium text-slate-700">{title}</p>
+      {hint && <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+export function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
+  const tones: Record<string, string> = {
+    green: "bg-emerald-100 text-emerald-800",
+    red: "bg-red-100 text-red-800",
+    amber: "bg-amber-100 text-amber-800",
+    blue: "bg-brand-soft text-brand-dark",
+    slate: "bg-slate-100 text-slate-700",
+  };
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone] ?? tones.slate}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+export const btnPrimary =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50";
+export const btnGhost =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+export const btnDanger =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50";
+export const inputCls =
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm";
+export const labelCls = "mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500";
+
+export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(typeof json.error === "string" ? json.error : `Request failed (${res.status})`);
+  }
+  return json as T;
+}
+
+export function usePolling<T>(url: string, intervalMs = 0) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    api<T>(url)
+      .then((d) => alive && (setData(d), setError(null)))
+      .catch((e) => alive && setError(e instanceof Error ? e.message : "Failed to load"));
+    return () => {
+      alive = false;
+    };
+  }, [url, tick]);
+
+  useEffect(() => {
+    if (!intervalMs) return;
+    const t = setInterval(() => setTick((x) => x + 1), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+
+  return { data, error, reload: () => setTick((x) => x + 1) };
+}
+
+export function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+
+export function statusTone(status: string): string {
+  switch (status) {
+    case "done":
+    case "completed":
+    case "connected":
+      return "green";
+    case "failed":
+    case "needs_reconnect":
+    case "error":
+      return "red";
+    case "running":
+    case "queued":
+      return "blue";
+    case "paused":
+    case "partial":
+    case "pending":
+      return "amber";
+    default:
+      return "slate";
+  }
+}

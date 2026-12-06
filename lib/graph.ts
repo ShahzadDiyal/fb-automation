@@ -1,0 +1,349 @@
+import fs from "fs";
+import path from "path";
+import { decrypt } from "./crypto";
+import { readStore, UPLOADS_DIR } from "./store";
+import type { CtaType, Job, MediaItem } from "./types";
+
+/**
+ * Meta Graph API client. Server-only: tokens and the App Secret
+ * never leave this process.
+ *
+ * Known API limits (also in README):
+ * - Pages only. Personal profiles, Groups and Marketplace listings
+ *   have no official publishing API.
+ * - Location tag needs a Facebook Place ID (`place` param), not free text.
+ * - A per-post CTA button (Get messages / WhatsApp / Call) is a composer /
+ *   Business Suite feature; the Graph API does not guarantee it on organic
+ *   posts. We try it when selected and, if Graph rejects it, retry once
+ *   without it and surface a clear warning on the job.
+ */
+
+export interface MetaConfig {
+  appId: string;
+  appSecret: string;
+  graphVersion: string;
+}
+
+export function metaConfig(): MetaConfig {
+  const { settings } = readStore();
+  const appId = settings.appId || process.env.META_APP_ID || "";
+  let appSecret = process.env.META_APP_SECRET || "";
+  if (settings.appSecretEnc) {
+    try {
+      appSecret = decrypt(settings.appSecretEnc);
+    } catch {
+      /* keep env fallback */
+    }
+  }
+  return { appId, appSecret, graphVersion: settings.graphVersion || "v21.0" };
+}
+
+export class GraphError extends Error {
+  code: number | null;
+  subcode: number | null;
+  httpStatus: number;
+  constructor(message: string, code: number | null, subcode: number | null, httpStatus: number) {
+    super(message);
+    this.code = code;
+    this.subcode = subcode;
+    this.httpStatus = httpStatus;
+  }
+  /** Worth retrying later (rate limit, temporary Meta failure). */
+  get transient(): boolean {
+    if (this.httpStatus === 429 || this.httpStatus >= 500) return true;
+    return [1, 2, 4, 17, 32, 341, 613].includes(this.code ?? -1);
+  }
+  /** Token dead / checkpoint / permission revoked: reconnect required. */
+  get authFatal(): boolean {
+    return [190, 102, 368, 463, 467].includes(this.code ?? -1);
+  }
+}
+
+async function graphFetch(
+  url: string,
+  init?: RequestInit
+): Promise<Record<string, unknown>> {
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch (e) {
+    throw new GraphError(
+      `Network error talking to Facebook: ${e instanceof Error ? e.message : String(e)}`,
+      null,
+      null,
+      0
+    );
+  }
+  const text = await res.text();
+  let json: Record<string, unknown> = {};
+  try {
+    json = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    /* non-JSON error body */
+  }
+  if (!res.ok || json.error) {
+    const err = (json.error ?? {}) as Record<string, unknown>;
+    const message =
+      typeof err.message === "string"
+        ? err.message
+        : `Facebook API error (HTTP ${res.status})`;
+    throw new GraphError(
+      message,
+      typeof err.code === "number" ? err.code : null,
+      typeof err.error_subcode === "number" ? err.error_subcode : null,
+      res.status
+    );
+  }
+  return json;
+}
+
+function graphUrl(pathname: string, params: Record<string, string>): string {
+  const { graphVersion } = metaConfig();
+  const qs = new URLSearchParams(params).toString();
+  return `https://graph.facebook.com/${graphVersion}/${pathname}${qs ? `?${qs}` : ""}`;
+}
+
+/* ---------------- OAuth helpers ---------------- */
+
+export async function exchangeCodeForToken(
+  code: string,
+  redirectUri: string
+): Promise<string> {
+  const { appId, appSecret } = metaConfig();
+  const json = await graphFetch(
+    graphUrl("oauth/access_token", {
+      client_id: appId,
+      client_secret: appSecret,
+      redirect_uri: redirectUri,
+      code,
+    })
+  );
+  if (typeof json.access_token !== "string") {
+    throw new Error("Facebook did not return an access token for the login code.");
+  }
+  return json.access_token;
+}
+
+/** Short-lived user token -> long-lived (~60 days). */
+export async function exchangeLongLivedToken(
+  shortToken: string
+): Promise<{ token: string; expiresAt: string | null }> {
+  const { appId, appSecret } = metaConfig();
+  const json = await graphFetch(
+    graphUrl("oauth/access_token", {
+      grant_type: "fb_exchange_token",
+      client_id: appId,
+      client_secret: appSecret,
+      fb_exchange_token: shortToken,
+    })
+  );
+  if (typeof json.access_token !== "string") {
+    throw new Error("Facebook did not return a long-lived token.");
+  }
+  const expiresIn = typeof json.expires_in === "number" ? json.expires_in : null;
+  return {
+    token: json.access_token,
+    expiresAt: expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null,
+  };
+}
+
+export interface GraphPage {
+  id: string;
+  name: string;
+  accessToken: string;
+  category: string | null;
+  pictureUrl: string | null;
+}
+
+export async function fetchMe(
+  userToken: string
+): Promise<{ id: string; name: string }> {
+  const json = await graphFetch(
+    graphUrl("me", { fields: "id,name", access_token: userToken })
+  );
+  return { id: String(json.id), name: String(json.name ?? "Facebook account") };
+}
+
+/** All Pages the user manages, following pagination. */
+export async function fetchUserPages(userToken: string): Promise<GraphPage[]> {
+  const pages: GraphPage[] = [];
+  let url: string | null = graphUrl("me/accounts", {
+    fields: "id,name,access_token,category,picture{url}",
+    limit: "100",
+    access_token: userToken,
+  });
+  while (url) {
+    const json = await graphFetch(url);
+    const data = Array.isArray(json.data) ? json.data : [];
+    for (const raw of data as Record<string, unknown>[]) {
+      const picture = raw.picture as { data?: { url?: string } } | undefined;
+      pages.push({
+        id: String(raw.id),
+        name: String(raw.name ?? raw.id),
+        accessToken: String(raw.access_token ?? ""),
+        category: typeof raw.category === "string" ? raw.category : null,
+        pictureUrl: picture?.data?.url ?? null,
+      });
+    }
+    const paging = json.paging as { next?: string } | undefined;
+    url = paging?.next ?? null;
+  }
+  return pages;
+}
+
+/* ---------------- Publishing ---------------- */
+
+function ctaPayload(cta: CtaType, whatsapp: string): string | null {
+  const digits = whatsapp.replace(/[^\d]/g, "");
+  switch (cta) {
+    case "message":
+      return JSON.stringify({ type: "MESSAGE_PAGE" });
+    case "whatsapp":
+      return JSON.stringify({
+        type: "WHATSAPP_MESSAGE",
+        value: digits ? { link: `https://wa.me/${digits}` } : {},
+      });
+    case "call":
+      return JSON.stringify({
+        type: "CALL_NOW",
+        value: digits ? { link: `tel:+${digits}` } : {},
+      });
+    default:
+      return null;
+  }
+}
+
+function imageFormData(media: MediaItem): FormData {
+  const filePath = path.join(UPLOADS_DIR, media.filename);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Image file missing on server: ${media.originalName}`);
+  }
+  const bytes = fs.readFileSync(filePath);
+  const form = new FormData();
+  form.append(
+    "source",
+    new Blob([new Uint8Array(bytes)], { type: media.mime }),
+    media.originalName
+  );
+  return form;
+}
+
+export interface PublishResult {
+  postId: string;
+  warning: string | null;
+}
+
+export interface PublishOptions {
+  /** Unix seconds; Graph requires 10 min to ~30 days ahead. Queue normally holds jobs itself. */
+  scheduledPublishTime?: number;
+}
+
+/**
+ * Publish one job to its Page.
+ * 0 images  -> POST /{page}/feed
+ * 1 image   -> POST /{page}/photos (caption = message)
+ * 2-10 imgs -> upload each unpublished, then /feed with attached_media
+ */
+export async function publishJob(
+  job: Job,
+  pageToken: string,
+  mediaItems: MediaItem[],
+  opts: PublishOptions = {}
+): Promise<PublishResult> {
+  const { graphVersion } = metaConfig();
+  const base = `https://graph.facebook.com/${graphVersion}`;
+  const place = job.placeId.trim();
+  const cta = ctaPayload(job.cta, job.whatsapp);
+  let warning: string | null = null;
+
+  const withCtaFallback = async (
+    attempt: (includeCta: boolean) => Promise<string>
+  ): Promise<string> => {
+    if (!cta) return attempt(false);
+    try {
+      return await attempt(true);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/call_to_action|cta/i.test(msg)) {
+        warning =
+          "CTA button not supported by the Graph API for this post; posted without the button. " +
+          `Facebook said: ${msg}`;
+        return attempt(false);
+      }
+      throw e;
+    }
+  };
+
+  let postId: string;
+
+  if (mediaItems.length === 0) {
+    postId = await withCtaFallback(async (includeCta) => {
+      const form = new FormData();
+      form.append("message", job.caption);
+      form.append("access_token", pageToken);
+      if (place) form.append("place", place);
+      if (includeCta && cta) form.append("call_to_action", cta);
+      if (opts.scheduledPublishTime) {
+        form.append("published", "false");
+        form.append("scheduled_publish_time", String(opts.scheduledPublishTime));
+      }
+      const json = await graphFetch(`${base}/${job.pageId}/feed`, {
+        method: "POST",
+        body: form,
+      });
+      return String(json.id);
+    });
+  } else if (mediaItems.length === 1) {
+    postId = await withCtaFallback(async (includeCta) => {
+      const form = imageFormData(mediaItems[0]);
+      form.append("caption", job.caption);
+      form.append("access_token", pageToken);
+      if (place) form.append("place", place);
+      if (includeCta && cta) form.append("call_to_action", cta);
+      if (opts.scheduledPublishTime) {
+        form.append("published", "false");
+        form.append("scheduled_publish_time", String(opts.scheduledPublishTime));
+      }
+      const json = await graphFetch(`${base}/${job.pageId}/photos`, {
+        method: "POST",
+        body: form,
+      });
+      return String(json.post_id ?? json.id);
+    });
+  } else {
+    // Upload unpublished first so a CTA retry does not re-upload images.
+    const photoIds: string[] = [];
+    for (const media of mediaItems) {
+      const form = imageFormData(media);
+      form.append("published", "false");
+      if (opts.scheduledPublishTime) form.append("temporary", "true");
+      form.append("access_token", pageToken);
+      const json = await graphFetch(`${base}/${job.pageId}/photos`, {
+        method: "POST",
+        body: form,
+      });
+      photoIds.push(String(json.id));
+    }
+    postId = await withCtaFallback(async (includeCta) => {
+      const form = new FormData();
+      form.append("message", job.caption);
+      form.append("access_token", pageToken);
+      photoIds.forEach((id, i) =>
+        form.append(`attached_media[${i}]`, JSON.stringify({ media_fbid: id }))
+      );
+      if (place) form.append("place", place);
+      if (includeCta && cta) form.append("call_to_action", cta);
+      if (opts.scheduledPublishTime) {
+        form.append("published", "false");
+        form.append("scheduled_publish_time", String(opts.scheduledPublishTime));
+      }
+      const json = await graphFetch(`${base}/${job.pageId}/feed`, {
+        method: "POST",
+        body: form,
+      });
+      return String(json.id);
+    });
+  }
+
+  return { postId, warning };
+}
