@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureWorker, retryFailed, setBatchStatus } from "@/lib/queue";
+import { ensureWorker, retryFailed, runAllReadyBatches, setBatchStatus } from "@/lib/queue";
 import { readStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export async function GET() {
   const store = readStore();
   const activeBatchIds = new Set(
     store.batches
-      .filter((b) => ["queued", "running", "paused"].includes(b.status))
+      .filter((b) => ["ready", "queued", "running", "paused"].includes(b.status))
       .map((b) => b.id)
   );
   return NextResponse.json({
@@ -24,10 +24,14 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   ensureWorker();
   const body = (await req.json().catch(() => ({}))) as {
-    action?: "pause" | "resume" | "cancel" | "retry-failed";
+    action?: "run" | "run-all" | "pause" | "resume" | "cancel" | "retry-failed";
     batchId?: string;
     jobId?: string;
   };
+  if (body.action === "run-all") {
+    const started = await runAllReadyBatches();
+    return NextResponse.json({ ok: true, started });
+  }
   if (body.action === "retry-failed") {
     const count = await retryFailed({ jobId: body.jobId, batchId: body.batchId });
     return NextResponse.json({ ok: true, retried: count });

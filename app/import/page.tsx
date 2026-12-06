@@ -80,7 +80,7 @@ export default function ImportPage() {
           cta: preview.posts[0].cta,
         }),
       });
-      router.push("/queue");
+      router.push("/queue?created=1");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Run failed");
       setBusy(null);
@@ -100,7 +100,7 @@ export default function ImportPage() {
         <p className="text-sm text-slate-500">
           Ek sheet upload karein, software har row ko posts mein badal dega. Jitni IDs aur
           Pages connected hain, sab par chalega, koi limit nahi. Preview mein pehle sab check
-          hoga, Run dabane se pehle kuch post nahi hoga.
+          hoga. Pehle sirf queue banegi, posting tabhi start hogi jab Queue page par Run queue dabayenge.
         </p>
       </div>
 
@@ -110,7 +110,7 @@ export default function ImportPage() {
           <li>Dummy template mein <strong>40 ready rows</strong> hain: 4 Pages x 10 posts, har caption, har image (sofa-01.jpg ... wardrobe-20.jpg) aur har location alag. Aap bas apni images ko yehi naam de dein.</li>
           <li><strong>ZIP</strong> banayein: ek folder mein sheet aur saari images exact unhi naamon ke saath rakhein jo sheet ke <code>image_files</code> mein likhe hain, phir zip karke upload karein.</li>
           <li>Zyada Pages ke liye rows copy karke barha dein, lekin har nayi row ka <strong>caption, image aur location badal dein</strong>. Maslan 50 Pages x 10 posts = 500 rows, har row alag content ke saath, ek hi upload mein.</li>
-          <li>Preview <strong>duplicate check</strong> bhi karta hai: same caption repeat ho, ya ek Page par same image dobara aaye, to warning aa jayegi taake Run se pehle sheet theek kar lein. Warning par posts rukti nahi hain.</li>
+          <li>Preview <strong>duplicate check</strong> bhi karta hai: same caption repeat ho, ya ek Page par same image dobara aaye, to warning aa jayegi taake queue banane se pehle sheet theek kar lein. Warning par posts rukti nahi hain.</li>
           <li>Preview mein ghalat rows (Page connected nahi, image nahi mili) alag se dikhengi aur skip ho jayengi. Sahi rows phir bhi chal sakti hain.</li>
         </ol>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -226,10 +226,10 @@ export default function ImportPage() {
                 <button className={btnPrimary} disabled={busy !== null} onClick={doRun}>
                   {busy === "run"
                     ? "Queue mein daal raha hai..."
-                    : `3. Run: ${preview.totals.totalPosts} posts queue mein daalein`}
+                    : `3. Create Queue: ${preview.totals.totalPosts} posts ki queue banayein`}
                 </button>
                 <span className="text-sm text-slate-500">
-                  Run ke baad Queue page khulega, wahan se Pause / Cancel / Retry ho sakega.
+                  Queue banne ke baad Queue page khulega. Posting ke liye wahan Run queue dabayein; Pause / Cancel / Retry bhi wahin se hoga.
                 </span>
               </div>
             )}

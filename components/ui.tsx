@@ -138,6 +138,7 @@ export function statusTone(status: string): string {
     case "running":
     case "queued":
       return "blue";
+    case "ready":
     case "paused":
     case "partial":
     case "pending":

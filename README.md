@@ -4,8 +4,12 @@ Batch posting software for **Facebook Pages** using the official Meta Graph API.
 No browser automation, no extensions. Connect as many Facebook IDs as you
 manage (no cap), sync all their Pages, build a batch (posts per Page, images
 per post, captions, rotating locations, CTA) or import a whole plan from an
-Excel/CSV/ZIP file, preview everything, press **Run** once — a background
-queue posts automatically with spacing between posts on each Page.
+Excel/CSV/ZIP file, preview everything, press **Create Queue** — that only
+creates the queue (status *ready*), nothing posts yet. Posting starts only
+when you click **Run queue** on the Queue page; then a background queue
+posts automatically with spacing between posts on each Page. A scheduled
+start time still applies after the Run click: Run arms the queue, the
+schedule decides when the first post goes.
 
 > **Keys kahan se milengi?** Exact step-by-step guide (Roman Urdu):
 > [SETUP-KEYS.md](SETUP-KEYS.md). The app runs fully without keys; only
@@ -124,15 +128,19 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   `{location}` `{page}` `{index}` placeholders → locations rotate from the
   saved list → CTA (none / Get messages / WhatsApp / Call) → gap in seconds
   between posts per Page (preset chips 0/10/20/30/60/120/300 or custom) → publish now or schedule start → full preview where
-  every post's caption, images and location can be edited → **Run**.
+  every post's caption, images and location can be edited → **Create Queue**
+  (queue only; posting starts from **Run queue** on the Queue page). Location
+  field auto-suggests real Facebook places as you type; tick *Sab posts par
+  yehi location lagao* to use one selected location for every post.
 - **Import** — upload one Excel (.xlsx), CSV or ZIP (sheet + images) and the
   whole plan becomes posts: one row per Page with `repeat=10` makes 10 posts
   for that Page, rotating images/locations. Preview shows totals, per-Page
   counts and per-row errors before anything is queued. Dummy template +
   Roman Urdu guide are downloadable on the page; see
   [IMPORT-GUIDE.md](IMPORT-GUIDE.md).
-- **Queue** — live batches/jobs, per-post run times, Pause / Resume / Cancel
-  batch, Retry failed only. Transient Facebook errors retry automatically
+- **Queue** — live batches/jobs, per-post run times, **Run queue** per ready
+  batch (or Run all queues), Pause / Resume / Cancel batch, Retry failed only.
+  A new batch/import never posts by itself. Transient Facebook errors retry automatically
   with backoff (max 3 attempts).
 - **History / Logs** — every finished/failed post with Facebook post ID +
   link, exact error message, CTA warnings, one-click retry, system logs.
@@ -208,8 +216,9 @@ tag pools rotate with a per-Page cursor and offset: a Page does not repeat
 an image until it has used the whole pool, so 500 posts/day do not need 500
 unique images (preview warns, without blocking, when a pool is smaller than
 posts-per-Page x images-per-post). Preview shows totals, per-Page counts and
-per-row errors/warnings; bad rows are excluded, valid rows still run. Run creates a normal batch, so Queue
-pause/cancel/retry work exactly as for Create Batch. PDF/Word import is
+per-row errors/warnings; bad rows are excluded, valid rows still queue.
+Create Queue makes a normal *ready* batch: nothing posts until **Run queue**
+is clicked on the Queue page, then pause/cancel/retry work as usual. PDF/Word import is
 deliberately not supported: rows cannot be parsed reliably from them.
 Dummy template (`public/templates/fb-posting-template.xlsx` / `.csv`,
 regenerate with `npm run templates`, verify with `node scripts/test-import-template.mjs`) and the Roman Urdu
@@ -231,9 +240,10 @@ Do NOT write content per Page or per post. Upload once, reuse daily:
 4. **Daily run (one click):** either Create Batch -> select Pages (any
    number of IDs/Pages, no cap) -> posts per Page -> tick "Rotate all saved
    templates" -> select the image tag -> Generate preview -> check the
-   unique-combination count (0 duplicates) -> Run; or keep one master sheet
+   unique-combination count (0 duplicates) -> Create Queue -> Queue page par
+   Run queue; or keep one master sheet
    (one row per post, unique caption/image/location per row) and upload it
-   in **Import** -> Preview -> Run.
+   in **Import** -> Preview -> Create Queue -> Queue page par Run queue.
 
 Example: 25 IDs x 2 Pages x 10 posts = 500 posts/day needs no daily
 content work after the one-time pack above. Choose the gap per Page in

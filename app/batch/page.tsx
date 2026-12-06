@@ -7,6 +7,7 @@ import {
   Badge, Card, Empty, Shimmer, api, btnGhost, btnPrimary, inputCls, labelCls,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
+import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
 import { formatGap } from "@/lib/gap";
 
 interface PageRow {
@@ -48,6 +49,10 @@ export default function BatchPage() {
   const [template, setTemplate] = useState("");
   const [rotateTemplates, setRotateTemplates] = useState(false);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
+  // Main batch location: type a name, pick from live Facebook suggestions.
+  const [batchLocation, setBatchLocation] = useState<LocationValue>({ name: "", placeId: "" });
+  // "Sab posts par yehi location lagao": one location for the whole batch.
+  const [sameLocation, setSameLocation] = useState(false);
   const [gapSeconds, setGapSeconds] = useState(20);
   const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
   const [scheduledFor, setScheduledFor] = useState("");
@@ -90,10 +95,42 @@ export default function BatchPage() {
     });
   }
 
+  /** Push one location onto every preview post (same-location mode). */
+  function applyLocationToAll(loc: LocationValue) {
+    setPreview((prev) =>
+      prev.map((p) => ({ ...p, locationName: loc.name, placeId: loc.placeId }))
+    );
+  }
+
+  function onBatchLocationChange(next: LocationValue) {
+    setBatchLocation(next);
+    if (sameLocation) applyLocationToAll(next);
+  }
+
+  function onSameLocationToggle(checked: boolean) {
+    setSameLocation(checked);
+    if (checked) {
+      // Prefer the main location field; fall back to the first preview
+      // post's location so "first post mein jo location di" becomes the
+      // one applied everywhere.
+      const loc =
+        batchLocation.name.trim() || !preview.length
+          ? batchLocation
+          : { name: preview[0].locationName, placeId: preview[0].placeId };
+      if (!batchLocation.name.trim() && preview.length) setBatchLocation(loc);
+      applyLocationToAll(loc);
+    }
+  }
+
   function generatePreview() {
     setNotice(null);
     const chosenPages = pages.filter((p) => selectedPages.has(p.id));
     if (!chosenPages.length) return setNotice("Select at least one Page.");
+    if (sameLocation && !batchLocation.name.trim()) {
+      return setNotice(
+        "Pehle upar location likh kar suggestion se select karein, phir preview banayein. Sab posts par yehi location lagegi."
+      );
+    }
     const imagePool = media.filter((m) => selectedMedia.has(m.id)).map((m) => m.id);
     if (imagesPerPost > 0 && !imagePool.length) {
       return setNotice("Select at least one image, or set images per post to 0 for text-only posts.");
@@ -103,10 +140,13 @@ export default function BatchPage() {
 
     chosenPages.forEach((page, pageIdx) => {
       for (let i = 0; i < postsPerPage; i++) {
-        // Rotate locations across posts; fall back to the Page default.
-        const loc = locations.length
-          ? locations[(i + pageIdx) % locations.length]
-          : { name: page.defaults.locationName, placeId: page.defaults.placeId };
+        // Same-location mode: the one selected location on every post.
+        // Otherwise rotate saved locations; fall back to the Page default.
+        const loc = sameLocation
+          ? batchLocation
+          : locations.length
+            ? locations[(i + pageIdx) % locations.length]
+            : { name: page.defaults.locationName, placeId: page.defaults.placeId };
         // Auto-rotate images; offset per Page so Pages do not start identically.
         const imageIds: string[] = [];
         for (let k = 0; k < imagesPerPost; k++) {
@@ -155,7 +195,7 @@ export default function BatchPage() {
         (dupes > 0
           ? `. WARNING: ${dupes} duplicate(s) - add more caption variants (saved templates + spintax {a|b|c}) or more images before running, identical posts risk spam restriction. `
           : ". ") +
-        `Edit any caption, location or images below, then press Run.`
+        `Edit any caption, location or images below, then press Create Queue. Posting tabhi start hogi jab Queue page par Run queue dabayenge.`
     );
   }
 
@@ -174,8 +214,10 @@ export default function BatchPage() {
             pageId: p.pageId,
             caption: p.caption,
             imageIds: p.imageIds,
-            locationName: p.locationName,
-            placeId: p.placeId,
+            // Same-location mode: every queue job carries the one
+            // selected location, whatever the preview rows show.
+            locationName: sameLocation ? batchLocation.name : p.locationName,
+            placeId: sameLocation ? batchLocation.placeId : p.placeId,
             whatsapp: p.whatsapp,
           })),
           gapSeconds,
@@ -184,7 +226,7 @@ export default function BatchPage() {
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
         }),
       });
-      router.push(`/queue?batch=${r.batchId}`);
+      router.push(`/queue?batch=${r.batchId}&created=1`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not start batch");
       setRunning(false);
@@ -199,8 +241,8 @@ export default function BatchPage() {
       <div>
         <h1 className="text-2xl font-semibold lg:hidden">Create Batch</h1>
         <p className="text-sm text-slate-500">
-          Select IDs&apos; Pages → posts per Page → images → caption/location/CTA → preview → one
-          Run. The queue then posts automatically with spacing between posts on each Page.
+          Select IDs&apos; Pages → posts per Page → images → caption/location/CTA → preview → Create
+          Queue. Posting khud start nahi hogi: Queue page par Run queue dabane se hi posts jayengi, gap ke saath.
         </p>
       </div>
 
@@ -282,6 +324,31 @@ export default function BatchPage() {
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
+            <label className={labelCls}>
+              Location — naam likhein, asal Facebook locations ki suggestions aayengi
+            </label>
+            <LocationAutocomplete value={batchLocation} onChange={onBatchLocationChange} />
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#1877f2]"
+                checked={sameLocation}
+                onChange={(e) => onSameLocationToggle(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">Sab posts par yehi location lagao</span>
+                <span className="block text-xs text-slate-500">
+                  Tick kar dein to har post mein alag location dene ki zaroorat nahi, upar select
+                  ki hui location sab posts par lagegi. Tick na karein to saved locations rotate
+                  hongi aur har post ki location preview mein alag badal sakte hain.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div>
             <label className={labelCls}>Caption template — placeholders {"{location}"} {"{page}"} {"{index}"}, variants {"{a|b|c}"}</label>
             {(settings?.templates.length ?? 0) > 0 && (
               <select className={`${inputCls} mb-2`} defaultValue=""
@@ -308,8 +375,9 @@ export default function BatchPage() {
               onChange={(e) => setTemplate(e.target.value)}
               placeholder={"🛋️ Sofas available in {location}!\nFree UK delivery · Cash on delivery\n📲 Call / WhatsApp +44 7529 661726"} />
             <p className="mt-1 text-xs text-slate-500">
-              Locations rotate from your saved list in Settings ({settings?.locations.length ?? 0} saved).
-              No saved locations = each Page&apos;s default location is used.
+              {sameLocation
+                ? `Sab posts par ek hi location lagegi: ${batchLocation.name || "(upar select karein)"}.`
+                : `Locations rotate from your saved list in Settings (${settings?.locations.length ?? 0} saved). No saved locations = each Page's default location is used. Ek hi location sab par chahiye to upar wala checkbox tick karein.`}
             </p>
           </div>
 
@@ -386,7 +454,7 @@ export default function BatchPage() {
           title={`3 · Preview (${preview.length} posts)`}
           action={
             <button className={btnPrimary} disabled={running} onClick={run}>
-              {running ? "Starting…" : `▶ Run — post ${preview.length} post(s)`}
+              {running ? "Queue bana raha hai…" : `Create Queue — ${preview.length} post(s)`}
             </button>
           }
         >
@@ -438,25 +506,39 @@ export default function BatchPage() {
                         ))}
                       </select>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className={labelCls}>Location name</label>
-                        <input className={inputCls} value={post.locationName}
-                          onChange={(e) =>
-                            setPreview((prev) =>
-                              prev.map((p, j) => (j === i ? { ...p, locationName: e.target.value } : p))
+                    <div>
+                      <label className={labelCls}>
+                        Location — naam likhein, suggestions se select karein
+                      </label>
+                      <LocationAutocomplete
+                        value={{ name: post.locationName, placeId: post.placeId }}
+                        disabled={sameLocation}
+                        onChange={(next) =>
+                          setPreview((prev) =>
+                            prev.map((p, j) =>
+                              j === i
+                                ? { ...p, locationName: next.name, placeId: next.placeId }
+                                : p
                             )
-                          } />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Place ID (tag)</label>
-                        <input className={inputCls} value={post.placeId} placeholder="optional"
-                          onChange={(e) =>
-                            setPreview((prev) =>
-                              prev.map((p, j) => (j === i ? { ...p, placeId: e.target.value } : p))
-                            )
-                          } />
-                      </div>
+                          )
+                        }
+                      />
+                      {sameLocation ? (
+                        <p className="mt-1 text-xs text-slate-500">
+                          Sab posts par yehi location hai: {batchLocation.name || "—"} (upar wale
+                          checkbox se badlein)
+                        </p>
+                      ) : (
+                        <div className="mt-2">
+                          <label className={labelCls}>Place ID (tag, suggestion se khud bhar jata hai)</label>
+                          <input className={inputCls} value={post.placeId} placeholder="optional"
+                            onChange={(e) =>
+                              setPreview((prev) =>
+                                prev.map((p, j) => (j === i ? { ...p, placeId: e.target.value } : p))
+                              )
+                            } />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -465,7 +547,7 @@ export default function BatchPage() {
           </div>
           <div className="mt-4 flex justify-end">
             <button className={btnPrimary} disabled={running} onClick={run}>
-              {running ? "Starting…" : `▶ Run — post ${preview.length} post(s)`}
+              {running ? "Queue bana raha hai…" : `Create Queue — ${preview.length} post(s)`}
             </button>
           </div>
         </Card>

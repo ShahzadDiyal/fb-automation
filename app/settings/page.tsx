@@ -7,6 +7,7 @@ import {
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
 import PlaceSearch from "@/components/PlaceSearch";
+import LocationAutocomplete from "@/components/LocationAutocomplete";
 
 interface SettingsData {
   appId: string;
@@ -182,10 +183,17 @@ function SettingsInner() {
             {locations.map((loc, i) => (
               <div key={i} className="space-y-2 rounded-xl border border-slate-200 p-3">
                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <input className={inputCls} value={loc.name} placeholder="Location name, e.g. Camden Town, London"
-                  onChange={(e) =>
-                    setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, name: e.target.value } : l)))
-                  } />
+                <LocationAutocomplete
+                  value={{ name: loc.name, placeId: loc.placeId }}
+                  placeholder="Location likhein, suggestions se select karein"
+                  onChange={(next) =>
+                    setLocations((prev) =>
+                      prev.map((l, j) =>
+                        j === i ? { ...l, name: next.name, placeId: next.placeId } : l
+                      )
+                    )
+                  }
+                />
                 <input className={inputCls} value={loc.placeId} placeholder="Facebook Place ID (numeric, for the tag)"
                   onChange={(e) =>
                     setLocations((prev) => prev.map((l, j) => (j === i ? { ...l, placeId: e.target.value } : l)))
@@ -229,8 +237,9 @@ function SettingsInner() {
             ))}
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Quick add sirf naam bharta hai. Har location ke neeche &quot;Search Place ID&quot; se
-          result select karein, tabhi post par &quot;is at …&quot; wala location tag lagega.
+          Location ka naam likhte hi asal Facebook locations ki suggestions aayengi, ek select
+          kar lein to naam aur Place ID dono bhar jayenge aur post par &quot;is at …&quot; wala
+          tag lagega. Sirf naam likha ho to bhi post ke waqt software khud location dhoondh lega.
         </p>
         <p className="mt-3 text-xs text-slate-500">
           The name fills {"{location}"} in captions. The Place ID is what Facebook accepts as the

@@ -9,6 +9,10 @@ import type { BatchStatus, Job, Store } from "./types";
  *   started from instrumentation.ts and lazily from API routes.
  * - A job runs only when runAfter <= now (schedule + per-page gap spacing
  *   are baked into runAfter at batch creation and after retries).
+ * - Creating a batch/import only creates the queue (status "ready").
+ *   Nothing posts until the user explicitly clicks "Run queue", which
+ *   arms the batch ("queued") and rebases pending runAfter times so the
+ *   gap spacing starts from the Run click (or the future schedule).
  * - Max 1 concurrent post per Page, max 3 overall; pages run staggered
  *   because their runAfter values are offset at creation.
  * - Transient errors: exponential backoff, max 3 attempts.
@@ -39,7 +43,13 @@ export function ensureWorker() {
 
 export function recomputeBatchStatus(store: Store, batchId: string) {
   const batch = store.batches.find((b) => b.id === batchId);
-  if (!batch || batch.status === "paused" || batch.status === "cancelled") return;
+  if (
+    !batch ||
+    batch.status === "ready" ||
+    batch.status === "paused" ||
+    batch.status === "cancelled"
+  )
+    return;
   const jobs = store.jobs.filter((j) => j.batchId === batchId);
   const pending = jobs.some((j) => j.status === "pending" || j.status === "running");
   if (pending) {
@@ -61,16 +71,18 @@ async function tick() {
   try {
     const now = Date.now();
     const store = readStore();
-    const pausedBatches = new Set(
+    // Only armed batches post: "queued"/"running". A freshly created
+    // queue ("ready") is ignored until the user clicks Run queue.
+    const armedBatches = new Set(
       store.batches
-        .filter((b) => b.status === "paused" || b.status === "cancelled")
+        .filter((b) => b.status === "queued" || b.status === "running")
         .map((b) => b.id)
     );
     const due = store.jobs
       .filter(
         (j) =>
           j.status === "pending" &&
-          !pausedBatches.has(j.batchId) &&
+          armedBatches.has(j.batchId) &&
           new Date(j.runAfter).getTime() <= now &&
           !runningPages.has(j.pageId)
       )
@@ -324,18 +336,48 @@ export async function retryFailed(filter: { jobId?: string; batchId?: string }) 
   });
 }
 
+/**
+ * Arm a batch for posting (user clicked Run queue / Resume). Pending
+ * jobs are rebased so spacing starts from now, or from the batch's
+ * future schedule if one was set: Run click arms it, schedule applies.
+ */
+function armBatch(store: Store, batchId: string) {
+  const batch = store.batches.find((b) => b.id === batchId);
+  if (!batch) return;
+  const pending = store.jobs.filter(
+    (j) => j.batchId === batchId && j.status === "pending"
+  );
+  if (pending.length) {
+    const earliest = Math.min(
+      ...pending.map((j) => new Date(j.runAfter).getTime())
+    );
+    const scheduled = batch.scheduledFor
+      ? new Date(batch.scheduledFor).getTime()
+      : 0;
+    const startAt = Math.max(Date.now(), scheduled);
+    const shift = startAt - earliest;
+    if (shift > 0) {
+      for (const job of pending) {
+        job.runAfter = new Date(
+          new Date(job.runAfter).getTime() + shift
+        ).toISOString();
+        job.updatedAt = new Date().toISOString();
+      }
+    }
+  }
+  batch.status = "queued";
+  recomputeBatchStatus(store, batchId);
+}
+
 export async function setBatchStatus(
   batchId: string,
-  action: "pause" | "resume" | "cancel"
+  action: "run" | "pause" | "resume" | "cancel"
 ): Promise<BatchStatus | null> {
   return updateStore((store) => {
     const batch = store.batches.find((b) => b.id === batchId);
     if (!batch) return null;
     if (action === "pause") batch.status = "paused";
-    if (action === "resume") {
-      batch.status = "queued";
-      recomputeBatchStatus(store, batchId);
-    }
+    if (action === "run" || action === "resume") armBatch(store, batchId);
     if (action === "cancel") {
       batch.status = "cancelled";
       for (const job of store.jobs) {
@@ -345,8 +387,27 @@ export async function setBatchStatus(
         }
       }
     }
-    addLog(store, "info", `Batch ${batchId} ${action}d.`, { batchId });
+    addLog(
+      store,
+      "info",
+      action === "run"
+        ? `Queue ${batchId} Run queue click se start ho gayi.`
+        : `Batch ${batchId} ${action}d.`,
+      { batchId }
+    );
     return batch.status;
+  });
+}
+
+/** Arm every ready queue at once (user clicked Run all queues). */
+export async function runAllReadyBatches(): Promise<number> {
+  return updateStore((store) => {
+    const ready = store.batches.filter((b) => b.status === "ready");
+    for (const batch of ready) armBatch(store, batch.id);
+    if (ready.length) {
+      addLog(store, "info", `${ready.length} ready queue(s) Run all se start ho gayin.`);
+    }
+    return ready.length;
   });
 }
 

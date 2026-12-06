@@ -209,7 +209,12 @@ META_APP_SECRET=aapka-app-secret
    token alag save hota hai, password kabhi save nahi hota.
 5. **Pehla test chhota rakhein:** Media Library mein 1 image upload karein,
    Create Batch mein 1 Page par sirf **1 post** banayein (apni location + CTA
-   ke saath), Run karein, aur History mein result/link check karein.
+   ke saath), **Create Queue** dabayein (is se sirf queue banegi), phir Queue
+   page par **Run queue** dabayein, aur History mein result/link check karein.
+   Yaad rakhein: queue banane se posting khud start nahi hoti, Run queue
+   dabana lazmi hai. Location likhte hi asal Facebook locations ki
+   suggestions aayengi; "Sab posts par yehi location lagao" tick karne se
+   ek hi location sab posts par lagegi.
    Sab theek ho to phir full batch (masalan 10 posts per Page) chalayein.
 
 ---

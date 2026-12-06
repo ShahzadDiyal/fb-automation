@@ -31,7 +31,8 @@ export async function GET() {
 }
 
 /**
- * Create a batch from the previewed posts and start the queue.
+ * Create a batch queue from the previewed posts. Posting does NOT start
+ * here: the batch stays "ready" until the user clicks Run queue.
  * Spacing: within each Page, post i runs at start + i*gap.
  * Pages are staggered by 20s each so they do not all fire at once.
  * Bulk import posts carry their own runAfter/cta per post instead.
@@ -149,7 +150,8 @@ export async function POST(req: NextRequest) {
     s.batches.unshift({
       id: batchId,
       createdAt: nowIso,
-      status: "queued",
+      // Queue only: posting starts when the user clicks Run queue.
+      status: "ready",
       gapSeconds,
       cta,
       scheduledFor: body.scheduledFor ?? null,
@@ -160,15 +162,16 @@ export async function POST(req: NextRequest) {
     addLog(
       s,
       "info",
-      `Batch created: ${jobs.length} post(s) across ${pageOrder.size} Page(s)` +
+      `Queue ban gayi: ${jobs.length} post(s) across ${pageOrder.size} Page(s)` +
         (fromImport
           ? ", schedule per import sheet row."
           : `, gap ${formatGap(gapSeconds)}/Page` +
-            (body.scheduledFor ? `, starting ${body.scheduledFor}` : ", starting now") +
-            "."),
+            (body.scheduledFor ? `, scheduled start ${body.scheduledFor}` : "") +
+            ".") +
+        " Posting ke liye Queue page par Run queue dabayein.",
       { batchId }
     );
   });
 
-  return NextResponse.json({ ok: true, batchId, total: jobs.length });
+  return NextResponse.json({ ok: true, batchId, total: jobs.length, status: "ready" });
 }

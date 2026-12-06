@@ -67,6 +67,7 @@ export interface MediaItem {
 }
 
 export type BatchStatus =
+  | "ready" // queue created, posting NOT started until user clicks Run queue
   | "queued"
   | "running"
   | "paused"

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, api, btnDanger, btnGhost, btnPrimary,
   fmtDateTime, statusTone, usePolling,
@@ -26,14 +26,24 @@ export default function QueuePage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("created") === "1") {
+      setNotice(
+        "Queue ban gayi hai. Posting abhi start nahi hui: jab tayyar hon to neeche Run queue dabayein, tabhi posts jayengi."
+      );
+    }
+  }, []);
+
   async function act(action: string, batchId?: string, jobId?: string) {
     setBusy(`${action}-${batchId ?? jobId}`);
     try {
-      const r = await api<{ retried?: number }>("/api/queue", {
+      const r = await api<{ retried?: number; started?: number }>("/api/queue", {
         method: "POST",
         body: JSON.stringify({ action, batchId, jobId }),
       });
       if (action === "retry-failed") setNotice(`Re-queued ${r.retried ?? 0} failed post(s).`);
+      if (action === "run") setNotice("Queue start ho gayi hai, posts gap ke saath jayengi.");
+      if (action === "run-all") setNotice("Saari ready queues start ho gayi hain.");
       reload();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Action failed");
@@ -60,18 +70,26 @@ export default function QueuePage() {
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Queue</h1>
           <p className="text-sm text-slate-500">
-            Live posting queue (refreshes every 5s). Pause, resume or cancel a batch; retry only
-            the failed posts.
+            Live posting queue (refreshes every 5s). Nayi queue pehle ready rehti hai: Run queue
+            dabane se hi posting start hoti hai. Pause, cancel ya failed retry bhi yahin se hai.
           </p>
         </div>
-        <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
+        <div className="flex flex-wrap gap-2">
+          {data.batches.some((b) => b.status === "ready") && (
+            <button className={btnPrimary} disabled={busy !== null}
+              onClick={() => act("run-all")}>
+              ▶ Run all queues ({data.batches.filter((b) => b.status === "ready").length} ready)
+            </button>
+          )}
+          <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
+        </div>
       </div>
 
       {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
 
       {data.batches.length === 0 ? (
         <Card>
-          <Empty title="Queue is empty" hint="Create a batch and press Run — posts will appear here with their spacing times." />
+          <Empty title="Queue is empty" hint="Create a batch ya import karein, queue yahan ready halat mein aayegi. Run queue dabane se posting start hogi." />
         </Card>
       ) : (
         data.batches.map((batch) => {
@@ -85,16 +103,25 @@ export default function QueuePage() {
               title={`Batch · ${batch.total} post(s) · gap ${formatGap(batch.gapSeconds)} · CTA ${batch.cta}`}
               action={
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={statusTone(batch.status)}>{batch.status}</Badge>
+                  <Badge tone={statusTone(batch.status)}>
+                    {batch.status === "ready" ? "ready — Run queue dabayein" : batch.status}
+                  </Badge>
                   <span className="text-xs text-slate-500">
                     {c.done} done · {c.pending} waiting · {c.failed} failed
                   </span>
-                  {batch.status !== "paused" ? (
+                  {batch.status === "ready" && (
+                    <button className={btnPrimary} disabled={busy !== null}
+                      onClick={() => act("run", batch.id)}>
+                      ▶ Run queue
+                    </button>
+                  )}
+                  {(batch.status === "queued" || batch.status === "running") && (
                     <button className={btnGhost} disabled={busy !== null}
                       onClick={() => act("pause", batch.id)}>Pause</button>
-                  ) : (
-                    <button className={btnGhost} disabled={busy !== null}
-                      onClick={() => act("resume", batch.id)}>Resume</button>
+                  )}
+                  {batch.status === "paused" && (
+                    <button className={btnPrimary} disabled={busy !== null}
+                      onClick={() => act("resume", batch.id)}>▶ Run queue (resume)</button>
                   )}
                   {c.failed > 0 && (
                     <button className={btnGhost} disabled={busy !== null}
@@ -110,6 +137,12 @@ export default function QueuePage() {
               <p className="mb-3 text-xs text-slate-400">
                 Created {fmtDateTime(batch.createdAt)}
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
+                {batch.status === "ready"
+                  ? " · Queue ready hai, posting abhi start nahi hui. Run queue dabayein to posts gap ke saath jayengi" +
+                    (batch.scheduledFor
+                      ? " (schedule time par, agar wo waqt abhi aana hai)."
+                      : ".")
+                  : ""}
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-left text-sm">

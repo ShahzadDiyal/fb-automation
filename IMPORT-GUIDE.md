@@ -125,7 +125,7 @@ Get Messages select karein, Run dabayein, phir agle Page ke liye yehi
 dohrayein. Excel mode usi kaam ko ek hi file mein saari Pages ke liye kar
 deta hai.
 
-## Upload, preview, Run
+## Upload, preview, Create Queue, phir Run queue
 
 1. **Import** menu kholein, file select karein, **Preview check karein** dabayein.
 2. Preview mein dikhega: total rows, kitni posts banengi, har Page ki kitni
@@ -134,11 +134,12 @@ deta hai.
    row number ke saath laal rang mein dikhegi aur skip ho jayegi. Sahi rows
    phir bhi chal sakti hain. Duplicate wali warnings peeli dikhengi.
 4. Neeche har post ki list bhi dikhegi (Page, waqt, area, images, caption).
-   Check karke **Run** dabayein.
-5. Posts Queue mein chali jayengi. Wahan se Pause, Cancel aur failed posts ka
-   Retry bilkul waisa hi hai jaisa Create Batch mein hota hai.
+   Check karke **Create Queue** dabayein. Is se sirf queue banegi, posting
+   abhi start nahi hogi.
+5. Queue page khulega. Jab tayyar hon to wahan **Run queue** dabayein, tabhi
+   posting start hogi. Pause, Cancel aur failed posts ka Retry bhi wahin se hai.
 
-Preview se kuch post nahi hota. Posting sirf Run dabane ke baad start hoti hai,
+Preview aur queue banane se kuch post nahi hota. Posting sirf Run queue dabane ke baad start hoti hai,
 aur jab tak queue chal rahi ho computer/server on rehna chahiye.
 
 ## Aam maslay
