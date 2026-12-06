@@ -325,7 +325,7 @@ export default function BatchPage() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
             <label className={labelCls}>
-              Location — naam likhein, asal Facebook locations ki suggestions aayengi
+              Location — naam likhein, worldwide suggestions aayengi (Tag ready = Place ID ke saath)
             </label>
             <LocationAutocomplete value={batchLocation} onChange={onBatchLocationChange} />
             <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">

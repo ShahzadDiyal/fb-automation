@@ -1,5 +1,6 @@
 import { decrypt } from "./crypto";
 import { GraphError, publishJob, resolvePlace, verifyPost } from "./graph";
+import { findDirectoryPlace } from "./locations";
 import { addLog, readStore, updateStore } from "./store";
 import type { BatchStatus, Job, Store } from "./types";
 
@@ -142,8 +143,13 @@ async function runJob(jobId: string) {
           l.placeId.trim() &&
           l.name.trim().toLowerCase() === claimed.locationName.trim().toLowerCase()
       );
+      const directory = cached ? null : findDirectoryPlace(claimed.locationName);
       if (cached) {
         claimed.placeId = cached.placeId.trim();
+      } else if (directory) {
+        // Built-in worldwide directory first: verified Place ID, no
+        // Facebook search needed (Graph place search is unsupported).
+        claimed.placeId = directory.placeId;
       } else {
         try {
           const account = store.accounts.find((a) => a.id === claimed.accountId);
@@ -170,14 +176,20 @@ async function runJob(jobId: string) {
             });
           } else {
             resolveWarning =
-              `Location "${claimed.locationName}" Facebook par nahi mili, is liye post ` +
-              "baghair location tag ke publish ho gayi. Naam check karke Settings mein " +
-              "Search Place ID se khud select kar sakte hain.";
+              `Location "${claimed.locationName}" ki Place ID nahi mili, is liye post ` +
+              "baghair location tag ke publish ho gayi. Settings mein is naam ke saath " +
+              "Place ID haath se likh kar save kar dein, agli posts par tag lag jayega.";
           }
         } catch (e) {
-          resolveWarning =
-            `Location "${claimed.locationName}" auto-search nahi ho saki ` +
-            `(${e instanceof Error ? e.message : String(e)}), post baghair location tag ke publish ho gayi.`;
+          const unsupported =
+            e instanceof GraphError && e.subcode === 2069030;
+          resolveWarning = unsupported
+            ? `Location "${claimed.locationName}" ki Place ID list mein nahi hai aur ` +
+              "Facebook ki place search ab band hai (Reconnect se theek nahi hogi), " +
+              "is liye post baghair location tag ke publish ho gayi. Settings mein " +
+              "is naam ke saath Place ID haath se likh kar save kar dein."
+            : `Location "${claimed.locationName}" auto-search nahi ho saki ` +
+              `(${e instanceof Error ? e.message : String(e)}), post baghair location tag ke publish ho gayi.`;
         }
       }
     }
@@ -207,7 +219,7 @@ async function runJob(jobId: string) {
     } else {
       if (claimed.placeId.trim() && !verification.locationAttached) {
         warnings.push(
-          "Location tag post par verify nahi hua. Settings mein is location ki Place ID Search Place ID se dobara select karke save karein, phir 1 post test karein."
+          "Location tag post par verify nahi hua. Settings mein is location ki sahi Place ID haath se likh kar save karein, phir 1 post test karein."
         );
       }
       if (claimed.cta !== "none" && !verification.ctaAttached && !result.warning) {

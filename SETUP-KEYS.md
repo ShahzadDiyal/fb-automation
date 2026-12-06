@@ -212,8 +212,9 @@ META_APP_SECRET=aapka-app-secret
    ke saath), **Create Queue** dabayein (is se sirf queue banegi), phir Queue
    page par **Run queue** dabayein, aur History mein result/link check karein.
    Yaad rakhein: queue banane se posting khud start nahi hoti, Run queue
-   dabana lazmi hai. Location likhte hi asal Facebook locations ki
-   suggestions aayengi; "Sab posts par yehi location lagao" tick karne se
+   dabana lazmi hai. Location likhte hi worldwide suggestions aayengi
+   (saved + built-in list + map); "Tag ready" wali select karein to Place
+   ID khud bhar jayegi. "Sab posts par yehi location lagao" tick karne se
    ek hi location sab posts par lagegi.
    Sab theek ho to phir full batch (masalan 10 posts per Page) chalayein.
 
@@ -229,7 +230,7 @@ META_APP_SECRET=aapka-app-secret
 | Checkpoint / ID lock | Us ID ko pehle apne phone/device par Facebook app se unlock karein, phir software mein Reconnect karein. |
 | Token expired (taqreeban 60 din baad) | Facebook Accounts mein us ID par **Reconnect** dabayein aur dobara login karein. |
 | Post ho gayi lekin Get Messages/WhatsApp button nahi aaya | Ye Facebook API ki limit hai — History mein warning likhi hogi. Caption mein WhatsApp number hi reliable tareeqa hai. |
-| Location tag nahi laga | Tag ke liye numeric **Place ID** chahiye, sirf naam caption mein aata hai. Settings → Saved locations ya Pages → Page defaults mein **Search Place ID** se naam search karke ID select karein, phir Save karein. Excel mein `place_id` column bhi use ho sakta hai. |
+| Location tag nahi laga | Tag ke liye numeric **Place ID** chahiye, sirf naam caption mein aata hai. Naam likh kar **Tag ready** suggestion select karein, ya Place ID haath se likh kar Settings mein save karein. Excel mein `place_id` column bhi use ho sakta hai. Facebook ki place search band hai (error 2069030), Reconnect se theek nahi hoti. |
 
 ## Yaad rakhein
 
@@ -247,13 +248,15 @@ Post aisi dikhni chahiye: Page naam ke saath "is at Bradford United Kindom"
 aur photo ke neeche **Send message** button. Is ke liye:
 1. Meta app → Messenger use case → `pages_messaging` **Add** (Ready for
    testing), phir software mein **Facebook Accounts → Reconnect**.
-2. Settings → Saved locations mein area (maslan Bradford) add karein,
-   **Search Place ID** dabayein, result select karein, **Save all settings**.
-   Sirf naam likhne se location tag nahi lagta, numeric Place ID zaroori hai.
+2. Location worldwide ho sakti hai. Naam likhte hi suggestions aayengi
+   (saved locations + built-in list + map). **Tag ready** wali select
+   karein, **Save all settings**. Map wali se sirf naam bharta hai; tag ke
+   liye Place ID haath se likh kar ek dafa save kar dein.
 3. Create Batch mein CTA **Get Messages** rakhein (Excel mein `cta` blank ya
    `message`).
 4. Sirf **1 post test** karein, phir **History** mein verification line dekhein:
    `Location: … ✓ · Button: Send message ✓`. Dono ✓ hon to batch chalayein.
-- Location ke liye sirf naam likhna kaafi hai: software khud Facebook Place
-  dhoondh kar tag karta hai aur ID save kar leta hai. Manual Search Place ID
-  sirf tab chahiye jab auto-search ghalat jagah chune ya kuch na mile.
+- Location ke liye sirf naam likhna aksar kaafi hai: software saved
+  locations aur built-in worldwide directory se Place ID laga deta hai.
+  Jo jagah list mein na ho, us ki Place ID ek dafa haath se Settings mein
+  save kar dein, phir woh suggestion mein bhi aayegi.

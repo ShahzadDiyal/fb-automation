@@ -270,10 +270,13 @@ function toPlaceResult(raw: Record<string, unknown>): PlaceResult {
 }
 
 /**
- * Find Facebook Place/Page IDs for a location name (e.g. "Camden Town"),
- * biased to London. The numeric ID is what the `place` post parameter
- * accepts as a location tag; free text cannot be tagged.
- * Tries type=place first, then type=page if that errors or finds nothing.
+ * Find Facebook Place/Page IDs for a location name via Graph search.
+ * NOTE: Facebook no longer supports /search?type=place — it returns
+ * "(#200) Permissions error (subcode 2069030)" and Reconnect does not
+ * fix it. Callers must treat this as best-effort only: the built-in
+ * directory (lib/locations.ts), saved locations and map suggestions
+ * are the primary sources. On 2069030 we stop immediately instead of
+ * retrying the other attempts.
  */
 export async function searchPlaces(
   userToken: string,
@@ -316,6 +319,7 @@ export async function searchPlaces(
       if (results.length) return results;
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e));
+      if (e instanceof GraphError && e.subcode === 2069030) break;
     }
   }
   if (lastError) throw lastError;

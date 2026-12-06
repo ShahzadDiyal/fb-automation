@@ -175,8 +175,9 @@ function SettingsInner() {
       >
         {locations.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No saved locations yet. Add London micro-areas (Camden Town, Brixton, Stratford…)
-            with their Facebook Place IDs so posts can rotate location tags.
+            No saved locations yet. Add any worldwide location (Camden Town, Dubai, Karachi…)
+            with its Facebook Place ID so posts can rotate location tags. Saved locations
+            appear in suggestions everywhere.
           </p>
         ) : (
           <div className="space-y-2">
@@ -237,9 +238,11 @@ function SettingsInner() {
             ))}
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Location ka naam likhte hi asal Facebook locations ki suggestions aayengi, ek select
-          kar lein to naam aur Place ID dono bhar jayenge aur post par &quot;is at …&quot; wala
-          tag lagega. Sirf naam likha ho to bhi post ke waqt software khud location dhoondh lega.
+          Location ka naam likhte hi worldwide suggestions aayengi (saved + built-in list +
+          map). &quot;Tag ready&quot; wali select karein to naam aur Place ID dono bhar jayenge
+          aur post par &quot;is at …&quot; wala tag lagega. Map wali suggestion se sirf naam
+          bharta hai; tag ke liye Place ID haath se likh kar yahan ek dafa save kar dein,
+          phir woh har jagah suggestion mein aayegi.
         </p>
         <p className="mt-3 text-xs text-slate-500">
           The name fills {"{location}"} in captions. The Place ID is what Facebook accepts as the

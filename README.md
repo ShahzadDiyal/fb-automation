@@ -152,10 +152,15 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 
 - **Pages only.** Personal profiles, Groups and **Marketplace listings have no
   official publishing API**. This software cannot post Marketplace listings.
-- **Location tag needs a numeric Facebook Place ID.** Use the
-  **Search Place ID** helper in Settings → Saved locations or Pages →
-  Page defaults (searches Facebook Places near London with a connected
-  ID's token), or put IDs in the import sheet's `place_id` column.
+- **Location tag needs a numeric Facebook Place ID.** Facebook's own
+  place search (`/search?type=place`) is no longer supported — it returns
+  `(#200) Permissions error (subcode 2069030)` and Reconnect does not fix
+  it. Suggestions instead come from: your saved locations, a built-in
+  worldwide directory (UK areas + major world cities; "Tag ready" entries
+  carry a verified Place ID), and free OpenStreetMap map search (any
+  place worldwide, name only). Any location you save in Settings with its
+  Place ID appears in suggestions everywhere; manual Place ID entry and
+  the import sheet's `place_id` column always work.
   Free text like
   "Camden Town" cannot be tagged via the API; the name is used in captions via
   `{location}`, and the Place ID (saved per location in Settings) is sent as
@@ -291,16 +296,20 @@ verification line dikhata hai, maslan:
 Ye format lane ke liye:
 1. Meta app mein Messenger use case se `pages_messaging` **Add** karein
    (Ready for testing), phir software mein ID **Reconnect** karein.
-2. Location ke liye sirf naam kaafi nahi: Settings → Saved locations mein
-   area add karke **Search Place ID** se result select karein (numeric Place
-   ID save hogi), phir **Save all settings**. Excel mein wahi ID `place_id`
-   column mein likhein, ya location naam saved location se exact match rakhein.
+2. Location worldwide ho sakti hai: naam likhte hi suggestions aayengi
+   (saved locations + built-in list + map). **Tag ready** wali select
+   karein to Place ID khud bhar jayegi. Map wali se sirf naam bharta hai,
+   tag ke liye Place ID haath se likh kar Settings mein ek dafa save kar
+   dein, phir woh har jagah suggestion mein aayegi. Excel mein wahi ID
+   `place_id` column mein likhein, ya location naam saved/directory se
+   exact match rakhein.
 3. CTA: Create Batch mein **Get Messages**, ya Excel mein `cta` blank/`message`.
 4. Pehle sirf **1 post test** karein aur History mein verification line check
    karein. Dono ✓ aayein to batch chalayein. ✗ aaye to warning mein wajah
    likhi hogi (Place ID ya pages_messaging/Reconnect).
-- **Location sirf naam se:** sheet/settings mein sirf area ka naam likhein
-  (maslan Bradford ya Camden Town), `place_id` khaali chhor dein. Software
-  publish ke waqt khud Facebook par woh jagah dhoondh kar tag kar deta hai
-  aur ID Settings mein save kar leta hai, agli posts par wahi ID reuse hoti
-  hai. Na mile to post phir bhi ho jati hai aur History mein warning aati hai.
+- **Location sirf naam se:** sheet/settings mein sirf naam likhein (maslan
+  London, Dubai ya Karachi), `place_id` khaali chhor dein. Software publish
+  ke waqt pehle saved locations, phir built-in worldwide directory se Place
+  ID laga deta hai. Na mile to post phir bhi ho jati hai aur History mein
+  warning aati hai ke Place ID haath se save kar dein. (Facebook ki place
+  search band hai, error 2069030 — Reconnect se theek nahi hoti.)

@@ -13,14 +13,17 @@ interface PlaceResult {
   name: string;
   location: string | null;
   category: string | null;
+  source?: "saved" | "directory" | "facebook" | "map";
+  tagReady?: boolean;
 }
 
 /**
- * Location input with live auto-suggestions from actual Facebook Places
- * (GET /api/places?q=). Type a name, suggestions appear after a short
- * pause; clicking one fills the name AND the numeric Place ID the
- * location tag needs. Typing a name without selecting is fine too: the
- * placeId stays empty and the publish-time auto-resolve by name applies.
+ * Location input with live worldwide auto-suggestions (GET /api/places):
+ * saved locations + built-in directory first (tag-ready ones carry the
+ * Facebook Place ID), then map (OpenStreetMap) results for anywhere in
+ * the world (name only). Facebook's own place search is unsupported now
+ * (subcode 2069030), so it is never required and Reconnect is never
+ * suggested for it. Typing a name without selecting is fine too.
  */
 export default function LocationAutocomplete({
   value,
@@ -53,7 +56,7 @@ export default function LocationAutocomplete({
     const seq = ++seqRef.current;
     setLoading(true);
     const timer = setTimeout(() => {
-      api<{ places: PlaceResult[] }>(`/api/places?q=${encodeURIComponent(query)}`)
+      api<{ places: PlaceResult[]; note?: string }>(`/api/places?q=${encodeURIComponent(query)}`)
         .then((data) => {
           if (seqRef.current !== seq) return;
           setResults(data.places);
@@ -61,7 +64,8 @@ export default function LocationAutocomplete({
           setNote(
             data.places.length
               ? null
-              : "Is naam se koi Facebook location nahi mili. Naam waisa hi rehne dein, post ke waqt software khud dhoondh lega."
+              : (data.note ??
+                "Is naam ki location list mein nahi mili, Place ID haath se likh dein ya doosra naam try karein")
           );
         })
         .catch((e) => {
@@ -71,7 +75,7 @@ export default function LocationAutocomplete({
           setNote(
             e instanceof Error
               ? e.message
-              : "Location suggestions nahi aa sakin. Naam waisa hi rehne dein, post ke waqt software khud dhoondh lega."
+              : "Is naam ki location list mein nahi mili, Place ID haath se likh dein ya doosra naam try karein"
           );
         })
         .finally(() => {
@@ -85,7 +89,13 @@ export default function LocationAutocomplete({
     pickedNameRef.current = place.name;
     setOpen(false);
     setResults([]);
-    setNote(null);
+    setNote(
+      place.id
+        ? null
+        : place.source === "map"
+          ? "Map location ka naam bhar gaya hai. Facebook tag ke liye Place ID wali suggestion select karein ya Place ID haath se likh dein."
+          : "Naam bhar gaya hai, lekin is location ki Facebook Place ID list mein nahi hai. Tag ke liye Place ID haath se likh dein, ya Settings mein ek dafa save kar dein."
+    );
     onChange({ name: place.name, placeId: place.id });
   }
 
@@ -122,8 +132,8 @@ export default function LocationAutocomplete({
       )}
       {open && results.length > 0 && (
         <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 divide-y divide-slate-200 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-          {results.map((place) => (
-            <li key={place.id}>
+          {results.map((place, i) => (
+            <li key={`${place.source ?? "x"}-${place.id}-${place.name}-${i}`}>
               <button
                 type="button"
                 className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left text-sm hover:bg-brand-soft/60"
@@ -132,8 +142,18 @@ export default function LocationAutocomplete({
               >
                 <span className="font-medium text-slate-800">{place.name}</span>
                 {place.location && <span className="text-slate-500">{place.location}</span>}
-                {place.category && (
-                  <span className="text-xs text-slate-400">{place.category}</span>
+                {place.tagReady || place.id ? (
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                    Tag ready ✓
+                  </span>
+                ) : place.source === "map" ? (
+                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
+                    Map — naam sirf
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    Naam sirf — Place ID chahiye
+                  </span>
                 )}
               </button>
             </li>

@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import path from "path";
+import { LOCATION_DIRECTORY, normalizeLocationName } from "./locations";
 import { imageMimeForName } from "./media";
 import type { CtaType, FbAccount, FbPage, MediaItem, SavedLocation } from "./types";
 
@@ -335,6 +336,18 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
   const placeByLocation = new Map(
     ctx.locations.map((l) => [l.name.trim().toLowerCase(), l.placeId])
   );
+  // Built-in worldwide directory fills Place IDs for known cities when
+  // the sheet only names the location (saved locations win above).
+  for (const entry of LOCATION_DIRECTORY) {
+    const key = entry.name.trim().toLowerCase();
+    if (entry.placeId && !placeByLocation.get(key)) {
+      placeByLocation.set(key, entry.placeId);
+    }
+    const normalized = normalizeLocationName(entry.name);
+    if (entry.placeId && !placeByLocation.get(normalized)) {
+      placeByLocation.set(normalized, entry.placeId);
+    }
+  }
 
   const pageOrder = new Map<string, number>();
   const pageNextSlot = new Map<string, number>();
