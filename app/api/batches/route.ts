@@ -13,7 +13,12 @@ interface IncomingPost {
   locationName?: string;
   placeId?: string;
   whatsapp?: string;
+  /** Optional per-post overrides (bulk import). Fall back to batch values. */
+  cta?: CtaType;
+  runAfter?: string; // ISO; exact slot computed by the import preview
 }
+
+const CTA_TYPES: CtaType[] = ["none", "message", "whatsapp", "call"];
 
 export async function GET() {
   ensureWorker();
@@ -28,6 +33,7 @@ export async function GET() {
  * Create a batch from the previewed posts and start the queue.
  * Spacing: within each Page, post i runs at start + i*gap.
  * Pages are staggered by 20s each so they do not all fire at once.
+ * Bulk import posts carry their own runAfter/cta per post instead.
  */
 export async function POST(req: NextRequest) {
   ensureWorker();
@@ -42,7 +48,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No posts in this batch" }, { status: 400 });
   }
   const gapMinutes = Math.max(0, Math.min(24 * 60, Number(body.gapMinutes ?? 5)));
-  const cta: CtaType = ["none", "message", "whatsapp", "call"].includes(body.cta ?? "")
+  const cta: CtaType = CTA_TYPES.includes(body.cta ?? "none")
     ? (body.cta as CtaType)
     : "none";
   const startAt = body.scheduledFor
@@ -82,6 +88,12 @@ export async function POST(req: NextRequest) {
         );
       }
     }
+    if (post.cta !== undefined && !CTA_TYPES.includes(post.cta)) {
+      return NextResponse.json({ error: `Invalid CTA "${post.cta}".` }, { status: 400 });
+    }
+    if (post.runAfter !== undefined && Number.isNaN(new Date(post.runAfter).getTime())) {
+      return NextResponse.json({ error: "Invalid post time in this batch." }, { status: 400 });
+    }
   }
 
   const batchId = newId("batch");
@@ -94,9 +106,13 @@ export async function POST(req: NextRequest) {
     if (!pageOrder.has(post.pageId)) pageOrder.set(post.pageId, pageOrder.size);
     const idx = perPageIndex.get(post.pageId) ?? 0;
     perPageIndex.set(post.pageId, idx + 1);
-    const runAfter = new Date(
-      startAt + idx * gapMinutes * 60_000 + (pageOrder.get(post.pageId) ?? 0) * 20_000
-    ).toISOString();
+    // Import preview supplies an exact slot per post (its own start_time +
+    // gap per row); Create Batch posts get start + index*gap per Page.
+    const runAfter = post.runAfter
+      ? new Date(post.runAfter).toISOString()
+      : new Date(
+          startAt + idx * gapMinutes * 60_000 + (pageOrder.get(post.pageId) ?? 0) * 20_000
+        ).toISOString();
     return {
       id: newId("job"),
       batchId,
@@ -107,7 +123,7 @@ export async function POST(req: NextRequest) {
       imageIds: post.imageIds ?? [],
       locationName: post.locationName ?? page.defaults.locationName ?? "",
       placeId: post.placeId ?? page.defaults.placeId ?? "",
-      cta,
+      cta: post.cta ?? cta,
       whatsapp: post.whatsapp ?? page.defaults.whatsapp ?? "",
       runAfter,
       status: "pending",
@@ -133,12 +149,16 @@ export async function POST(req: NextRequest) {
       total: jobs.length,
     });
     s.jobs.unshift(...jobs);
+    const fromImport = posts.some((p) => p.runAfter);
     addLog(
       s,
       "info",
-      `Batch created: ${jobs.length} post(s) across ${pageOrder.size} Page(s), gap ${gapMinutes} min/Page` +
-        (body.scheduledFor ? `, starting ${body.scheduledFor}` : ", starting now") +
-        ".",
+      `Batch created: ${jobs.length} post(s) across ${pageOrder.size} Page(s)` +
+        (fromImport
+          ? ", schedule per import sheet row."
+          : `, gap ${gapMinutes} min/Page` +
+            (body.scheduledFor ? `, starting ${body.scheduledFor}` : ", starting now") +
+            "."),
       { batchId }
     );
   });

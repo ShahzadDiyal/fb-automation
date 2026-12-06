@@ -21,10 +21,14 @@ Total time: pehli dafa taqreeban 10–15 minute.
 1. Browser mein kholein: **https://developers.facebook.com**
 2. Upar right side par **My Apps** par click karein.
 3. **Create App** button dabayein.
-4. Agar poochhe **"What do you want your app to do?"** (use case), to ye select
-   karein: **Authenticate and request data from users with Facebook Login**
-   (ya "Allow people to log in with Facebook").
-   Agar is ke bajaye **app type** poochhe, to **Business** select karein.
+4. **Use cases** wali screen par left filter mein **All** ya
+   **Content management** select karke ye use case tick karein:
+   **Manage everything on your Page**
+   **Yehi sab se zaroori step hai.** Sirf "Facebook Login" wala use case
+   select karne se Page permissions nahi milti, login par
+   **Invalid Scopes** error aata hai, aur baad mein Page wala use case us
+   app mein add bhi nahi hota (sirf Ads wala show hota hai). Agar app galat
+   use case par ban gayi hai to nayi app banani hogi.
 5. **App name** likhein, masalan: `Royal Page Poster`
 6. **App contact email** apni email likhein.
 7. **Create app** dabayein. Facebook dobara password maang sakta hai — apna
@@ -61,6 +65,32 @@ Ab aap app ke dashboard par honge. Left side par menu hoga.
 > `https://poster.example.com/api/auth/facebook/callback`
 > aur `.env.local` mein `NEXT_PUBLIC_APP_URL=https://poster.example.com`
 > likhna hoga. Local par is ki zaroorat nahi.
+
+## Step 3B — Page permissions add karein (Invalid Scopes wala error)
+
+Agar ID connect karte waqt **"Invalid Scopes: pages_show_list,
+pages_read_engagement, pages_manage_posts"** aaye, to is ka matlab hai ye
+teen permissions app mein add nahi hain. Sirf Facebook Login use case select
+karna kafi nahi hota. Ye karein:
+
+1. Agar app **Manage everything on your Page** use case par bani hai, to
+   seedha step 3 par jayein.
+2. Agar app sirf **Facebook Login** use case par bani hai, to us mein Page
+   wala use case add nahi hoga (Add more use cases mein sirf Ads wala
+   show hoga). **My Apps → Create App** se nayi app banayein aur Step 1 ke
+   mutabiq **Manage everything on your Page** select karein, phir is guide
+   ke Step 2 (Facebook Login) aur Step 3 (Redirect URI) nayi app par
+   dobara karein, aur nayi App ID/Secret software mein lagayein.
+3. Use case par **Customize** → **Permissions and features** mein in teenon
+   ke samne **Add** dabayein, jab tak teeno **Added** na show hon:
+   - `pages_show_list`
+   - `pages_read_engagement`
+   - `pages_manage_posts`
+   - `business_management` (business portfolio wale Pages ke liye)
+4. Save karein. Apni aur Tester IDs ke liye Development mode mein App Review
+   ki zaroorat nahi.
+5. Software mein **Facebook Accounts → Connect** dobara karein aur permission
+   screen par teenon permissions tick rehne dein.
 
 ## Step 4 — App ID aur App Secret lein
 

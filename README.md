@@ -1,10 +1,11 @@
 # FB Page Poster (Graph API)
 
 Batch posting software for **Facebook Pages** using the official Meta Graph API.
-No browser automation, no extensions. Connect up to ~10 Facebook IDs, sync all
-their Pages, build a batch (posts per Page, images per post, captions, rotating
-locations, CTA), preview everything, press **Run** once — a background queue
-posts automatically with spacing between posts on each Page.
+No browser automation, no extensions. Connect as many Facebook IDs as you
+manage (no cap), sync all their Pages, build a batch (posts per Page, images
+per post, captions, rotating locations, CTA) or import a whole plan from an
+Excel/CSV/ZIP file, preview everything, press **Run** once — a background
+queue posts automatically with spacing between posts on each Page.
 
 > **Keys kahan se milengi?** Exact step-by-step guide (Roman Urdu):
 > [SETUP-KEYS.md](SETUP-KEYS.md). The app runs fully without keys; only
@@ -48,9 +49,12 @@ in with your main Facebook ID (the one that owns/manages the Pages):
 
 1. Open <https://developers.facebook.com> → top right **My Apps** →
    **Create App**.
-2. App type: choose **Business** → Next. App name: anything, e.g.
-   `Royal Page Poster`. Contact email: your email. Create the app
-   (Facebook may ask for your password again).
+2. App name: anything, e.g.
+   `Royal Page Poster`. Contact email: your email → Next. On **Use
+   cases**, filter **All** / **Content management** and select
+   **Manage everything on your Page** (NOT only Facebook Login — that app
+   cannot take Page permissions later and login fails with "Invalid
+   Scopes"). Connect a business portfolio if asked, then create the app.
 3. On the app dashboard, find **Facebook Login** → **Set up**. If it asks for a
    platform, choose **Web** and enter `http://localhost:3000` as the site URL.
 4. Left menu: **Facebook Login → Settings**. In
@@ -59,26 +63,33 @@ in with your main Facebook ID (the one that owns/manages the Pages):
    → **Save Changes**. (Later, on a real domain, add
    `https://your-domain/api/auth/facebook/callback` too and set
    `NEXT_PUBLIC_APP_URL=https://your-domain`.)
-5. Left menu: **App settings → Basic**. You will see **App ID** and
+5. **Add the Page permissions (or login fails with "Invalid Scopes")**:
+   Dashboard → **Customize** the **Manage everything on your Page** use
+   case → **Permissions and features** → **Add**
+   `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
+   and `business_management` (for Pages inside a business portfolio)
+   until all three show as Added. Development mode + Tester roles need no
+   App Review.
+6. Left menu: **App settings → Basic**. You will see **App ID** and
    **App Secret** (click **Show** for the secret). These are your keys.
    Never paste the App Secret in chat, WhatsApp, or GitHub.
-6. Left menu: **App roles → Roles → Add People** → add every other Facebook
+7. Left menu: **App roles → Roles → Add People** → add every other Facebook
    ID you want to connect as **Tester** (or Developer). Each ID must accept
    the invite (facebook.com → notifications / developers.facebook.com).
    This lets your own IDs connect while the app is in Development mode,
    without App Review.
-7. Run this project locally (`npm run dev`), open
+8. Run this project locally (`npm run dev`), open
    <http://localhost:3000/settings>, paste **App ID** and **App Secret**,
    click **Save all settings**. The secret is encrypted on your machine and
    never shown again. (Alternative: put `META_APP_ID=` / `META_APP_SECRET=`
    in `.env.local` and restart.)
-8. Also set `ENCRYPTION_KEY` in `.env.local` before connecting real IDs
+9. Also set `ENCRYPTION_KEY` in `.env.local` before connecting real IDs
    (generation command above), then restart `npm run dev`.
-9. Go to **Facebook Accounts → Connect Facebook ID** → log in with the first
+10. Go to **Facebook Accounts → Connect Facebook ID** → log in with the first
    ID → allow the three Page permissions. Its Pages appear automatically.
    Repeat per ID — log out of Facebook between IDs, or use a
    private/incognito window, so the correct ID connects each time.
-10. First test: upload 1 image, create a batch of **1 post on 1 Page** with
+11. First test: upload 1 image, create a batch of **1 post on 1 Page** with
     your chosen CTA + location, Run, and check the result in History before
     running a full 10-posts-per-Page batch.
 
@@ -111,6 +122,12 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   saved list → CTA (none / Get messages / WhatsApp / Call) → gap minutes
   between posts per Page → publish now or schedule start → full preview where
   every post's caption, images and location can be edited → **Run**.
+- **Import** — upload one Excel (.xlsx), CSV or ZIP (sheet + images) and the
+  whole plan becomes posts: one row per Page with `repeat=10` makes 10 posts
+  for that Page, rotating images/locations. Preview shows totals, per-Page
+  counts and per-row errors before anything is queued. Dummy template +
+  Roman Urdu guide are downloadable on the page; see
+  [IMPORT-GUIDE.md](IMPORT-GUIDE.md).
 - **Queue** — live batches/jobs, per-post run times, Pause / Resume / Cancel
   batch, Retry failed only. Transient Facebook errors retry automatically
   with backoff (max 3 attempts).
@@ -148,11 +165,79 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   restrict fake/multiple personal accounts; checkpoints on an ID will pause
   its batches until you reconnect.
 
+## Bulk import (Excel / CSV / ZIP)
+
+For many IDs/Pages, do not build batches by hand. Prepare one sheet and
+upload it in the **Import** menu. One row = one post plan; `repeat` expands
+it into that many posts:
+
+| Column | Meaning |
+|---|---|
+| `page_name` / `page_id` | Connected Page (name case-insensitive, or exact ID). One is required |
+| `repeat` | Posts to generate from this row (default 1) |
+| `caption` | Template with `{location}` `{page}` `{index}` and `{a\|b\|c}` spintax |
+| `image_files` | Exact filenames, comma-separated, rotated across repeats |
+| `image_tag` | Or a Media Library tag/folder, rotated, offset per Page |
+| `images_per_post` | 0-10 (default 1) |
+| `locations` | Comma-separated areas, rotated across repeats |
+| `cta` | `none` / `message` / `whatsapp` / `call` (blank = Get Messages on every post) |
+| `phone` | Number for whatsapp/call |
+| `gap_minutes` | Spacing between posts on the same Page |
+| `start_time` | First post time (`2026-12-07 09:00`), blank = now |
+
+Upload `.xlsx`, `.csv`, or a `.zip` containing the sheet plus images (an
+image folder inside the zip becomes its Media Library tag, e.g. `sofas/`).
+Per-post rows (`repeat=1`, `page_id`, own caption/location/image per post)
+and repeat shortcut rows both work, and can be mixed in one sheet. Image
+tag pools rotate with a per-Page cursor and offset: a Page does not repeat
+an image until it has used the whole pool, so 500 posts/day do not need 500
+unique images (preview warns, without blocking, when a pool is smaller than
+posts-per-Page x images-per-post). Preview shows totals, per-Page counts and
+per-row errors/warnings; bad rows are excluded, valid rows still run. Run creates a normal batch, so Queue
+pause/cancel/retry work exactly as for Create Batch. PDF/Word import is
+deliberately not supported: rows cannot be parsed reliably from them.
+Dummy template (`public/templates/fb-posting-template.xlsx` / `.csv`,
+regenerate with `node scripts/make-templates.mjs`) and the Roman Urdu
+[IMPORT-GUIDE.md](IMPORT-GUIDE.md) explain the format for non-technical use.
+
+## Scaling to many IDs / Pages (content pack workflow)
+
+Do NOT write content per Page or per post. Upload once, reuse daily:
+
+1. **Images once:** Media Library -> bulk upload, tag by type
+   (`sofa-2-seater`, `sofa-3-seater`, `corner`, `wardrobe-sliding`,
+   `wardrobe-mirrored`, ...). Aim for 30+ images per type.
+2. **Captions once:** Settings -> save 10-20 caption templates per type.
+   Inside a template, `{option A|option B|option C}` (spintax) is picked
+   automatically per post, and `{location}` / `{page}` fill themselves.
+   10 templates x a few spintax choices = hundreds of different captions.
+3. **Locations once:** Settings -> save the London micro-area list;
+   locations rotate across posts automatically.
+4. **Daily run (one click):** either Create Batch -> select Pages (any
+   number of IDs/Pages, no cap) -> posts per Page -> tick "Rotate all saved
+   templates" -> select the image tag -> Generate preview -> check the
+   unique-combination count (0 duplicates) -> Run; or keep one master sheet
+   (one row per Page, `repeat=10`) and upload it in **Import** -> Preview ->
+   Run. The sheet is the easier daily habit at 25+ IDs.
+
+Example: 25 IDs x 2 Pages x 10 posts = 500 posts/day needs no daily
+content work after the one-time pack above. Keep a real gap between posts
+on each Page (e.g. 30-60 min, so 10 posts spread over the day) and stop an
+ID for the day if Facebook rate-limits it.
+
+Note on connecting many IDs: in Meta app development mode only IDs with an
+app role (Admin/Developer/Tester) can connect. Connecting IDs without a
+role needs App Review (Advanced Access for `pages_show_list`,
+`pages_read_engagement`, `pages_manage_posts`) and usually business
+verification. Add each ID as a Tester first for testing.
+
 ## Project layout
 
 ```
 app/            pages (menus) + api routes (OAuth, accounts, pages, media,
-                batches, queue, history, settings, dashboard)
+                batches, import, queue, history, settings, dashboard)
+lib/import.ts   bulk sheet/ZIP parsing, validation, row expansion to posts
+lib/media.ts    shared Media Library ingest (upload route + ZIP import)
 components/     Nav + shared UI (shimmer skeletons, cards, badges)
 lib/graph.ts    Graph API client: OAuth exchange, Pages fetch, publishing
                 (text / single photo / multi-photo via unpublished uploads

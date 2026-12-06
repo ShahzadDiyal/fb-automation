@@ -6,7 +6,8 @@ import { appBaseUrl } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
-const SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts";
+const SCOPES =
+  "pages_show_list,pages_read_engagement,pages_manage_posts,business_management";
 
 export async function GET(req: NextRequest) {
   const { appId, appSecret, graphVersion } = metaConfig();

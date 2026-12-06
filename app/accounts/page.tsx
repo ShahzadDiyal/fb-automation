@@ -72,7 +72,7 @@ function AccountsInner() {
           <h1 className="text-2xl font-semibold">Facebook Accounts</h1>
           <p className="text-sm text-slate-500">
             Connect each ID once with Facebook Login. Passwords are never stored — only an
-            encrypted access token per ID. Connect up to ~10 IDs, one at a time
+            encrypted access token per ID. Connect as many IDs as you manage, one at a time
             (log out of Facebook between IDs, or use a private window).
           </p>
         </div>
@@ -182,7 +182,7 @@ function AccountsInner() {
 
       <Card title="How connecting works">
         <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
-          <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>.</li>
+          <li>Click Connect, log in to that Facebook ID, allow <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>business_management</code> (needed for Pages inside a business portfolio). On the Page-picker step, tick every Page.</li>
           <li>The app exchanges the login for a long-lived token (~60 days) and fetches every Page that ID manages, each with its own Page token. Tokens are encrypted before saving.</li>
           <li>Repeat for the next ID. If Facebook keeps you logged in as the previous ID, log out first or use a private/incognito window.</li>
           <li>When a token expires or Facebook checkpoints the ID, status changes to “needs reconnect” — click Reconnect and log in again.</li>

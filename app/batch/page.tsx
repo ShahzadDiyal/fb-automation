@@ -44,6 +44,7 @@ export default function BatchPage() {
   const [selectedMedia, setSelectedMedia] = useState<Set<string>>(new Set());
   const [mediaTag, setMediaTag] = useState("all");
   const [template, setTemplate] = useState("");
+  const [rotateTemplates, setRotateTemplates] = useState(false);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
   const [gapMinutes, setGapMinutes] = useState(5);
   const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
@@ -110,8 +111,23 @@ export default function BatchPage() {
           const at = (pageIdx * postsPerPage + i * imagesPerPost + k) % imagePool.length;
           imageIds.push(imagePool[at]);
         }
-        const body = template.trim() || page.defaults.captionTemplate || "";
+        const saved = settings?.templates ?? [];
+        const body =
+          rotateTemplates && saved.length
+            ? saved[(pageIdx * postsPerPage + i) % saved.length].body
+            : template.trim() || page.defaults.captionTemplate || "";
+        // Spintax: {option A|option B|option C} picks deterministically per
+        // post, so one template yields many different captions.
+        let spinN = 0;
         const caption = body
+          .replace(/\{([^{}|]+(?:\|[^{}|]+)+)\}/g, (_m, group: string) => {
+            const opts = group.split("|");
+            let h = ((pageIdx * postsPerPage + i + 1) * 2654435761) >>> 0;
+            h ^= h >>> 13;
+            h = (h + (spinN++ + 1) * 40503) >>> 0;
+            h ^= h >>> 16;
+            return opts[h % opts.length];
+          })
           .replaceAll("{location}", loc.name || "")
           .replaceAll("{page}", page.name)
           .replaceAll("{index}", String(i + 1));
@@ -129,8 +145,14 @@ export default function BatchPage() {
       }
     });
     setPreview(posts);
+    const combos = new Set(posts.map((x) => x.caption + "|" + x.imageIds.join(",")));
+    const dupes = posts.length - combos.size;
     setNotice(
-      `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s). ` +
+      `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s), ` +
+        `${combos.size} unique caption+image combination(s)` +
+        (dupes > 0
+          ? `. WARNING: ${dupes} duplicate(s) - add more caption variants (saved templates + spintax {a|b|c}) or more images before running, identical posts risk spam restriction. `
+          : ". ") +
         `Edit any caption, location or images below, then press Run.`
     );
   }
@@ -260,7 +282,7 @@ export default function BatchPage() {
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div>
-            <label className={labelCls}>Caption template — placeholders {"{location}"} {"{page}"} {"{index}"}</label>
+            <label className={labelCls}>Caption template — placeholders {"{location}"} {"{page}"} {"{index}"}, variants {"{a|b|c}"}</label>
             {(settings?.templates.length ?? 0) > 0 && (
               <select className={`${inputCls} mb-2`} defaultValue=""
                 onChange={(e) => {
@@ -272,6 +294,15 @@ export default function BatchPage() {
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
               </select>
+            )}
+            {(settings?.templates.length ?? 0) > 1 && (
+              <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-[#1877f2]"
+                  checked={rotateTemplates}
+                  onChange={(e) => setRotateTemplates(e.target.checked)} />
+                Rotate all {settings!.templates.length} saved templates across posts
+                (recommended for many Pages - every post gets a different caption)
+              </label>
             )}
             <textarea className={`${inputCls} min-h-36`} value={template}
               onChange={(e) => setTemplate(e.target.value)}

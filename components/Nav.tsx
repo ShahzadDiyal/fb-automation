@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/pages", label: "Pages" },
   { href: "/media", label: "Media Library" },
   { href: "/batch", label: "Create Batch" },
+  { href: "/import", label: "Import" },
   { href: "/queue", label: "Queue" },
   { href: "/history", label: "History / Logs" },
   { href: "/settings", label: "Settings" },

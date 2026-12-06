@@ -1,0 +1,577 @@
+import ExcelJS from "exceljs";
+import JSZip from "jszip";
+import path from "path";
+import { imageMimeForName } from "./media";
+import type { CtaType, FbAccount, FbPage, MediaItem, SavedLocation } from "./types";
+
+/**
+ * Bulk content import: one spreadsheet row = one post plan.
+ *
+ * A row names a connected Page, a caption template, where its images come
+ * from (exact filenames, or a Media Library tag/folder), rotating locations,
+ * a CTA, spacing and an optional start time. `repeat` expands the row into
+ * that many posts, rotating images/locations and applying the same
+ * {location} {page} {index} placeholders and {a|b|c} spintax as Create Batch.
+ *
+ * This module only parses, validates and expands. It never posts anything:
+ * the preview it returns is handed to the existing /api/batches endpoint,
+ * so imported posts use the exact same queue, pause/cancel/retry path as
+ * manually created batches.
+ */
+
+export interface ImportIssue {
+  row: number; // spreadsheet row number (header = 1)
+  level: "error" | "warning";
+  message: string;
+}
+
+export interface ExpandedPost {
+  pageId: string;
+  pageName: string;
+  caption: string;
+  imageIds: string[];
+  imageNames: string[];
+  locationName: string;
+  placeId: string;
+  cta: CtaType;
+  whatsapp: string;
+  runAfter: string; // ISO
+  sourceRow: number;
+}
+
+export interface ImportPreview {
+  totals: {
+    rows: number;
+    validRows: number;
+    excludedRows: number;
+    totalPosts: number;
+    errors: number;
+    warnings: number;
+  };
+  perPage: {
+    pageId: string;
+    pageName: string;
+    posts: number;
+    firstRunAfter: string;
+    lastRunAfter: string;
+  }[];
+  issues: ImportIssue[];
+  posts: ExpandedPost[];
+}
+
+/** Sanity guard against a typo like repeat=100000 freezing the app.
+ *  This is not a product limit: 50 Pages x 10 posts/day = 500, so one
+ *  import can still carry about 20 days of posts for that setup. */
+export const MAX_IMPORT_POSTS = 10000;
+
+export const IMPORT_COLUMNS = [
+  "page_name",
+  "page_id",
+  "repeat",
+  "caption",
+  "image_files",
+  "image_tag",
+  "images_per_post",
+  "locations",
+  "cta",
+  "phone",
+  "gap_minutes",
+  "start_time",
+] as const;
+
+export interface RawRow {
+  __row: number; // spreadsheet row number (header = 1)
+  fields: Record<string, string>;
+}
+
+const HEADER_ALIASES: Record<string, string> = {
+  pagename: "page_name", page: "page_name", fbpage: "page_name", pagetitle: "page_name",
+  pageid: "page_id", fbpageid: "page_id",
+  repeat: "repeat", posts: "repeat", postcount: "repeat", count: "repeat",
+  quantity: "repeat", qty: "repeat", times: "repeat",
+  caption: "caption", message: "caption", text: "caption", posttext: "caption",
+  description: "caption", content: "caption",
+  imagefiles: "image_files", imagefile: "image_files", images: "image_files",
+  image: "image_files", filenames: "image_files", filename: "image_files",
+  photos: "image_files", photo: "image_files",
+  imagetag: "image_tag", tag: "image_tag", folder: "image_tag", mediatag: "image_tag",
+  imagesperpost: "images_per_post", imagecount: "images_per_post",
+  photosperpost: "images_per_post",
+  locations: "locations", location: "locations", areas: "locations",
+  area: "locations", cities: "locations", city: "locations",
+  cta: "cta", button: "cta", action: "cta", calltoaction: "cta",
+  phone: "phone", whatsapp: "phone", whatsappnumber: "phone", number: "phone",
+  contact: "phone", mobile: "phone",
+  gapminutes: "gap_minutes", gap: "gap_minutes", intervalminutes: "gap_minutes",
+  spacingminutes: "gap_minutes",
+  starttime: "start_time", start: "start_time", startdate: "start_time",
+  schedule: "start_time", scheduledfor: "start_time", datetime: "start_time",
+  date: "start_time", time: "start_time",
+};
+
+function normalizeHeader(h: string): string {
+  const key = h.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return HEADER_ALIASES[key] ?? key;
+}
+
+function rowsFromGrid(grid: string[][]): RawRow[] {
+  if (!grid.length) return [];
+  const headers = grid[0].map(normalizeHeader);
+  const rows: RawRow[] = [];
+  for (let r = 1; r < grid.length; r++) {
+    const cells = grid[r];
+    if (cells.every((c) => !c.trim())) continue; // blank row
+    const row: RawRow = { __row: r + 1, fields: {} };
+    headers.forEach((h, i) => {
+      if (h && row.fields[h] === undefined) row.fields[h] = (cells[i] ?? "").trim();
+    });
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Small RFC-4180 style CSV parser (quotes, commas, CRLF, multiline cells). */
+export function parseCsv(text: string): RawRow[] {
+  const src = text.replace(/^\uFEFF/, "");
+  const grid: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { cell += '"'; i++; }
+        else inQuotes = false;
+      } else cell += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell); cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      grid.push(row); row = [];
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); grid.push(row); }
+  return rowsFromGrid(grid);
+}
+
+function cellToString(value: ExcelJS.CellValue): string {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) {
+    // Excel stores wall-clock time; keep it as typed, parse as local later.
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${value.getUTCFullYear()}-${p(value.getUTCMonth() + 1)}-${p(value.getUTCDate())} ` +
+      `${p(value.getUTCHours())}:${p(value.getUTCMinutes())}:${p(value.getUTCSeconds())}`;
+  }
+  if (typeof value === "object") {
+    const v = value as unknown as Record<string, unknown>;
+    if (Array.isArray(v.richText))
+      return (v.richText as { text?: string }[]).map((t) => t.text ?? "").join("");
+    if (typeof v.text === "string") return v.text; // hyperlink cell
+    if (v.result !== undefined) return cellToString(v.result as ExcelJS.CellValue);
+    if (typeof v.error === "string") return "";
+    return "";
+  }
+  return String(value);
+}
+
+export async function parseXlsx(bytes: Buffer): Promise<RawRow[]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(bytes as unknown as ExcelJS.Buffer);
+  const sheets = wb.worksheets.filter((s) => s.state !== "veryHidden");
+  if (!sheets.length) return [];
+  // Prefer a sheet literally called "Posts", else the first sheet whose
+  // header row mentions page/caption, else the first sheet.
+  const gridOf = (ws: ExcelJS.Worksheet): string[][] => {
+    const grid: string[][] = [];
+    ws.eachRow({ includeEmpty: true }, (row) => {
+      const cells: string[] = [];
+      const values = row.values as ExcelJS.CellValue[];
+      for (let c = 1; c < values.length; c++) cells.push(cellToString(values[c]));
+      grid.push(cells);
+    });
+    return grid;
+  };
+  const named = sheets.find((s) => s.name.trim().toLowerCase() === "posts");
+  if (named) return rowsFromGrid(gridOf(named));
+  for (const ws of sheets) {
+    const grid = gridOf(ws);
+    const headers = (grid[0] ?? []).map(normalizeHeader);
+    if (headers.includes("page_name") || headers.includes("page_id") || headers.includes("caption"))
+      return rowsFromGrid(grid);
+  }
+  return rowsFromGrid(gridOf(sheets[0]));
+}
+
+export interface ZipContents {
+  sheetName: string;
+  sheetBytes: Buffer;
+  sheetExt: ".xlsx" | ".csv";
+  images: { name: string; mime: string; bytes: Buffer; tag: string }[];
+  notes: string[];
+}
+
+/** ZIP = one sheet (.xlsx/.csv) + image files. An image's folder inside the
+ *  zip becomes its Media Library tag (sofas/img1.jpg -> tag "sofas");
+ *  loose images get tag "import". */
+export async function readImportZip(bytes: Buffer): Promise<ZipContents> {
+  const zip = await JSZip.loadAsync(bytes);
+  const entries = Object.values(zip.files).filter(
+    (f) =>
+      !f.dir &&
+      !f.name.startsWith("__MACOSX/") &&
+      !path.basename(f.name).startsWith(".") &&
+      path.basename(f.name).toLowerCase() !== "thumbs.db"
+  );
+  const sheets = entries
+    .filter((f) => /\.(xlsx|csv)$/i.test(f.name))
+    .sort((a, b) => a.name.split("/").length - b.name.split("/").length || a.name.localeCompare(b.name));
+  if (!sheets.length) {
+    throw new Error(
+      "ZIP ke andar koi .xlsx ya .csv sheet nahi mili. Sheet aur images ek folder mein rakh kar zip banayein."
+    );
+  }
+  const notes: string[] = [];
+  if (sheets.length > 1)
+    notes.push(`ZIP mein ${sheets.length} sheets mili, "${sheets[0].name}" use ki gayi hai.`);
+  const images: ZipContents["images"] = [];
+  for (const entry of entries) {
+    if (entry === sheets[0]) continue;
+    const mime = imageMimeForName(entry.name);
+    if (!mime) continue;
+    const parts = entry.name.split("/").filter(Boolean);
+    const tag = parts.length > 1 ? parts[parts.length - 2] : "import";
+    images.push({
+      name: path.basename(entry.name),
+      mime,
+      bytes: await entry.async("nodebuffer"),
+      tag,
+    });
+  }
+  return {
+    sheetName: sheets[0].name,
+    sheetBytes: await sheets[0].async("nodebuffer"),
+    sheetExt: path.extname(sheets[0].name).toLowerCase() as ".xlsx" | ".csv",
+    images,
+    notes,
+  };
+}
+
+function splitList(value: string | undefined): string[] {
+  if (!value) return [];
+  return value.split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
+}
+
+function parseCta(raw: string): CtaType | null {
+  const v = raw.trim().toLowerCase().replace(/[^a-z]/g, "");
+  // Blank/missing cta defaults to Get Messages on every post (user's rule).
+  // Only an explicit "none" turns the button off.
+  if (!v) return "message";
+  if (v === "none" || v === "no" || v === "nobutton") return "none";
+  if (["message", "messages", "getmessages", "sendmessage", "messenger", "inbox"].includes(v))
+    return "message";
+  if (["whatsapp", "wa", "getwhatsapp", "whatsappmessage"].includes(v)) return "whatsapp";
+  if (["call", "callnow", "phone", "getcalls"].includes(v)) return "call";
+  return null;
+}
+
+/** Accept ISO, "YYYY-MM-DD HH:mm", "DD/MM/YYYY HH:mm" (UK/PK style), date only. */
+export function parseStartTime(raw: string): number | null {
+  const v = raw.trim();
+  if (!v) return null;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
+    const t = new Date(v).getTime();
+    return Number.isNaN(t) ? NaN : t;
+  }
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (m) {
+    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)).getTime();
+  }
+  m = v.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[ ](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?$/i);
+  if (m) {
+    let hour = +(m[4] ?? 0);
+    const ampm = (m[7] ?? "").toLowerCase();
+    if (ampm === "pm" && hour < 12) hour += 12;
+    if (ampm === "am" && hour === 12) hour = 0;
+    return new Date(+m[3], +m[2] - 1, +m[1], hour, +(m[5] ?? 0), +(m[6] ?? 0)).getTime();
+  }
+  const t = new Date(v).getTime();
+  return Number.isNaN(t) ? NaN : t;
+}
+
+export interface ImportContext {
+  pages: FbPage[];
+  accounts: FbAccount[];
+  media: MediaItem[];
+  locations: SavedLocation[];
+  defaultGapMinutes: number;
+  nowMs?: number;
+}
+
+export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview {
+  const now = ctx.nowMs ?? Date.now();
+  const issues: ImportIssue[] = [];
+  const posts: ExpandedPost[] = [];
+  const pageById = new Map(ctx.pages.map((p) => [p.id, p]));
+  const pagesByName = new Map<string, FbPage[]>();
+  for (const p of ctx.pages) {
+    const key = p.name.trim().toLowerCase();
+    pagesByName.set(key, [...(pagesByName.get(key) ?? []), p]);
+  }
+  const accountById = new Map(ctx.accounts.map((a) => [a.id, a]));
+  const mediaByName = new Map<string, MediaItem>();
+  for (const m of ctx.media) {
+    const key = m.originalName.trim().toLowerCase();
+    if (!mediaByName.has(key)) mediaByName.set(key, m);
+  }
+  const placeByLocation = new Map(
+    ctx.locations.map((l) => [l.name.trim().toLowerCase(), l.placeId])
+  );
+
+  const pageOrder = new Map<string, number>();
+  const pageNextSlot = new Map<string, number>();
+  const pagePostCount = new Map<string, number>();
+  // Per Page + image pool cursor: a Page keeps walking through its pool
+  // across rows, so the same image does not repeat on that Page until the
+  // whole pool has been used. 500 posts/day therefore do NOT need 500
+  // unique images; a pool of e.g. 100 rotates with variety.
+  const poolCursor = new Map<string, number>();
+  let validRows = 0;
+
+  for (const row of rows) {
+    const f = row.fields;
+    const rowIssues: ImportIssue[] = [];
+    const err = (message: string) =>
+      rowIssues.push({ row: row.__row, level: "error", message });
+    const warn = (message: string) =>
+      rowIssues.push({ row: row.__row, level: "warning", message });
+
+    // --- Page ---
+    let page: FbPage | undefined;
+    const pageIdRaw = (f.page_id ?? "").trim();
+    const pageNameRaw = (f.page_name ?? "").trim();
+    if (pageIdRaw) {
+      page = pageById.get(pageIdRaw);
+      if (!page) err(`page_id "${pageIdRaw}" connected Pages mein nahi mila. ID connect karke Pages sync karein, ya page_name use karein.`);
+    } else if (pageNameRaw) {
+      const matches = pagesByName.get(pageNameRaw.toLowerCase()) ?? [];
+      if (!matches.length)
+        err(`Page "${pageNameRaw}" connected nahi hai. Pehle us ID ko connect karein, phir naam bilkul waisa likhein jaisa Facebook par hai.`);
+      else if (matches.length > 1)
+        err(`"${pageNameRaw}" naam ke ${matches.length} Pages connected hain. Is row mein page_id likhein taake sahi Page select ho.`);
+      else page = matches[0];
+    } else {
+      err("page_name ya page_id dono khaali hain. Ek lazmi likhein.");
+    }
+    if (page && !page.enabled)
+      err(`Page "${page.name}" Pages menu mein disabled hai. Pehle enable karein.`);
+    if (page) {
+      const account = accountById.get(page.accountId);
+      if (account && account.status !== "connected")
+        warn(`"${page.name}" ki ID (${account.name}) reconnect mangti hai, posts fail ho sakti hain. Pehle Facebook Accounts se reconnect karein.`);
+    }
+
+    // --- Numbers ---
+    let repeat = 1;
+    if ((f.repeat ?? "").trim()) {
+      const n = Number(f.repeat);
+      if (!Number.isFinite(n) || n < 1) err(`repeat "${f.repeat}" sahi number nahi hai (1 ya zyada likhein).`);
+      else repeat = Math.floor(n);
+    }
+    let imagesPerPost = 1;
+    if ((f.images_per_post ?? "").trim()) {
+      const n = Number(f.images_per_post);
+      if (!Number.isFinite(n) || n < 0) err(`images_per_post "${f.images_per_post}" sahi number nahi hai.`);
+      else {
+        imagesPerPost = Math.floor(n);
+        if (imagesPerPost > 10) {
+          warn("images_per_post 10 se zyada tha, Facebook ki limit 10 hai, 10 kar diya gaya.");
+          imagesPerPost = 10;
+        }
+      }
+    }
+    let gapMinutes = ctx.defaultGapMinutes;
+    if ((f.gap_minutes ?? "").trim()) {
+      const n = Number(f.gap_minutes);
+      if (!Number.isFinite(n) || n < 0) err(`gap_minutes "${f.gap_minutes}" sahi number nahi hai.`);
+      else gapMinutes = Math.min(24 * 60, n);
+    }
+    if (gapMinutes === 0 && repeat > 1)
+      warn("gap_minutes 0 hai, saari posts ek ke baad ek foran jayengi. Spam restriction ka risk hai, 30-60 minute gap behtar hai.");
+
+    // --- Caption / CTA / start ---
+    const captionTemplate = (f.caption ?? "").trim();
+    const cta = parseCta(f.cta ?? "");
+    if (cta === null)
+      err(`cta "${f.cta}" samajh nahi aaya. Sirf ye likhein: none, message, whatsapp, call. Khaali chhoda to Get Messages lag jayega.`);
+    let startMs = now;
+    let startIsExplicit = false;
+    if ((f.start_time ?? "").trim()) {
+      const parsed = parseStartTime(f.start_time);
+      if (parsed === null || Number.isNaN(parsed))
+        err(`start_time "${f.start_time}" samajh nahi aaya. Format: 2026-12-07 09:00 ya khaali chhorein (abhi start).`);
+      else {
+        startMs = parsed;
+        startIsExplicit = true;
+        if (parsed < now - 60_000)
+          warn("start_time guzra hua waqt hai, posts abhi se start ho jayengi.");
+      }
+    }
+    const phone = (f.phone ?? "").trim() || page?.defaults.whatsapp || "";
+    if ((cta === "whatsapp" || cta === "call") && phone.replace(/\D/g, "").length < 7)
+      warn(`cta ${cta} hai lekin phone number nahi diya, button shayad na lage. phone column mein number likhein.`);
+
+    // --- Images ---
+    const imageFiles = splitList(f.image_files);
+    const imageTag = (f.image_tag ?? "").trim();
+    let pool: MediaItem[] = [];
+    let poolIsTag = false;
+    if (imageFiles.length) {
+      const missing: string[] = [];
+      for (const name of imageFiles) {
+        const item = mediaByName.get(path.basename(name).toLowerCase());
+        if (item) pool.push(item);
+        else missing.push(name);
+      }
+      if (missing.length)
+        err(`Ye images Media Library mein nahi mili: ${missing.join(", ")}. ZIP mein yehi naam ki images rakhein ya pehle Media Library mein upload karein.`);
+      if (imageTag) warn("image_files aur image_tag dono diye hain, image_files use hongi.");
+    } else if (imageTag) {
+      pool = ctx.media
+        .filter((m) => m.tag.trim().toLowerCase() === imageTag.toLowerCase())
+        .sort((a, b) => a.originalName.localeCompare(b.originalName));
+      poolIsTag = true;
+      if (!pool.length && imagesPerPost > 0)
+        err(`image_tag "${imageTag}" ki koi image Media Library mein nahi hai. Us tag se images upload karein ya ZIP mein "${imageTag}" naam ka folder banayein.`);
+    }
+    if (!pool.length && imagesPerPost > 0 && !imageFiles.length && !imageTag) {
+      if (captionTemplate)
+        warn("Koi image nahi di gayi (image_files / image_tag khaali), posts sirf text hongi.");
+      imagesPerPost = 0;
+    }
+    if (!captionTemplate && imagesPerPost === 0)
+      err("caption khaali hai aur images bhi nahi hain. Har post ke liye caption ya image lazmi hai.");
+    if (pool.length && imagesPerPost > pool.length)
+      warn(`Sirf ${pool.length} image(s) available hain lekin images_per_post ${imagesPerPost} hai, kuch images ek hi post mein repeat nahi hongi.`);
+    if (pool.length && imagesPerPost > 0 && pool.length < repeat * imagesPerPost)
+      warn(
+        `Image pool chhota hai: ${pool.length} image(s) hain lekin is row ko ${repeat} posts x ${imagesPerPost} image(s) = ${repeat * imagesPerPost} chahiye. ` +
+          "Posts phir bhi chalengi, lekin kuch images is Page par dobara aayengi jab pool khatam ho jayega. " +
+          "Zyada images add karne se variety barhegi aur spam ka risk kam hoga."
+      );
+
+    issues.push(...rowIssues);
+    if (!page || cta === null || rowIssues.some((i) => i.level === "error")) continue;
+    if (posts.length + repeat > MAX_IMPORT_POSTS) {
+      issues.push({
+        row: row.__row, level: "error",
+        message: `Total posts ${MAX_IMPORT_POSTS} se zyada ho rahi hain, ye row skip kar di gayi. repeat kam karein ya import do hisson mein karein.`,
+      });
+      continue;
+    }
+    validRows += 1;
+
+    if (!pageOrder.has(page.id)) pageOrder.set(page.id, pageOrder.size);
+    const order = pageOrder.get(page.id)!;
+    const locations = splitList(f.locations);
+    const gapMs = gapMinutes * 60_000;
+    // Tag pools start at a different offset per Page so 50 Pages do not all
+    // post the same first image, and each Page keeps its own cursor so its
+    // images do not repeat until that Page has used the whole pool.
+    const poolKey = poolIsTag
+      ? `tag:${imageTag.toLowerCase()}`
+      : `files:${pool.map((m) => m.id).join(",")}`;
+    const cursorKey = `${page.id}|${poolKey}`;
+    const poolStart =
+      poolCursor.get(cursorKey) ?? (poolIsTag ? order * Math.max(1, imagesPerPost) : 0);
+    if (pool.length && imagesPerPost > 0)
+      poolCursor.set(cursorKey, poolStart + repeat * imagesPerPost);
+
+    for (let i = 0; i < repeat; i++) {
+      const locationName = locations.length
+        ? locations[i % locations.length]
+        : page.defaults.locationName || "";
+      const placeId =
+        placeByLocation.get(locationName.trim().toLowerCase()) ??
+        (locationName === page.defaults.locationName ? page.defaults.placeId : "");
+      const pageIndex = pagePostCount.get(page.id) ?? 0;
+      pagePostCount.set(page.id, pageIndex + 1);
+
+      let spinSeed = order * 1000 + pageIndex;
+      const caption = captionTemplate
+        .replace(/\{([^{}|]+(?:\|[^{}|]+)+)\}/g, (_m, group: string) => {
+          const opts = group.split("|");
+          spinSeed = (spinSeed * 31 + 7) % 100000;
+          return opts[spinSeed % opts.length];
+        })
+        .replaceAll("{location}", locationName)
+        .replaceAll("{page}", page.name)
+        .replaceAll("{index}", String(pageIndex + 1));
+
+      const imageIds: string[] = [];
+      const imageNames: string[] = [];
+      if (pool.length && imagesPerPost > 0) {
+        for (let k = 0; k < imagesPerPost; k++) {
+          const item = pool[(poolStart + i * imagesPerPost + k) % pool.length];
+          if (!imageIds.includes(item.id)) {
+            imageIds.push(item.id);
+            imageNames.push(item.originalName);
+          }
+        }
+      }
+
+      let slot = startMs + i * gapMs;
+      if (!startIsExplicit && i === 0 && !pageNextSlot.has(page.id))
+        slot = Math.max(slot, now + order * 20_000); // stagger Pages like Create Batch
+      const nextFree = pageNextSlot.get(page.id);
+      if (nextFree !== undefined) slot = Math.max(slot, nextFree);
+      pageNextSlot.set(page.id, slot + gapMs);
+
+      posts.push({
+        pageId: page.id,
+        pageName: page.name,
+        caption,
+        imageIds,
+        imageNames,
+        locationName,
+        placeId: placeId ?? "",
+        cta,
+        whatsapp: phone,
+        runAfter: new Date(slot).toISOString(),
+        sourceRow: row.__row,
+      });
+    }
+  }
+
+  const perPageMap = new Map<string, ImportPreview["perPage"][number]>();
+  for (const p of posts) {
+    const entry = perPageMap.get(p.pageId);
+    if (!entry) {
+      perPageMap.set(p.pageId, {
+        pageId: p.pageId, pageName: p.pageName, posts: 1,
+        firstRunAfter: p.runAfter, lastRunAfter: p.runAfter,
+      });
+    } else {
+      entry.posts += 1;
+      if (p.runAfter < entry.firstRunAfter) entry.firstRunAfter = p.runAfter;
+      if (p.runAfter > entry.lastRunAfter) entry.lastRunAfter = p.runAfter;
+    }
+  }
+
+  return {
+    totals: {
+      rows: rows.length,
+      validRows,
+      excludedRows: rows.length - validRows,
+      totalPosts: posts.length,
+      errors: issues.filter((i) => i.level === "error").length,
+      warnings: issues.filter((i) => i.level === "warning").length,
+    },
+    perPage: [...perPageMap.values()],
+    issues,
+    posts,
+  };
+}

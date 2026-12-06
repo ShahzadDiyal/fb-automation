@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import { newId } from "@/lib/crypto";
-import { addLog, readStore, updateStore, UPLOADS_DIR } from "@/lib/store";
+import { addMediaImages } from "@/lib/media";
+import { readStore, updateStore, UPLOADS_DIR } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -19,50 +18,16 @@ export async function POST(req: NextRequest) {
   if (!files.length) {
     return NextResponse.json({ error: "No image files received" }, { status: 400 });
   }
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-
-  const existingHashes = new Set(readStore().media.map((m) => m.hash));
-  const added: string[] = [];
-  const duplicates: string[] = [];
-  const rejected: string[] = [];
-
-  for (const file of files) {
-    if (!file.type.startsWith("image/")) {
-      rejected.push(`${file.name} (not an image)`);
-      continue;
-    }
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const hash = crypto.createHash("sha256").update(bytes).digest("hex");
-    if (existingHashes.has(hash)) {
-      duplicates.push(file.name);
-      continue;
-    }
-    existingHashes.add(hash);
-    const id = newId("img");
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
-    const filename = `${id}-${safeName}`;
-    fs.writeFileSync(path.join(UPLOADS_DIR, filename), bytes);
-    await updateStore((store) => {
-      store.media.unshift({
-        id,
-        filename,
-        originalName: file.name,
-        mime: file.type,
-        size: bytes.length,
-        hash,
-        tag,
-        createdAt: new Date().toISOString(),
-      });
-    });
-    added.push(file.name);
-  }
-
-  if (added.length) {
-    await updateStore((store) =>
-      addLog(store, "info", `Uploaded ${added.length} image(s) to Media Library (tag: ${tag}).`)
-    );
-  }
-  return NextResponse.json({ added, duplicates, rejected });
+  const incoming = await Promise.all(
+    files.map(async (file) => ({
+      name: file.name,
+      mime: file.type,
+      bytes: Buffer.from(await file.arrayBuffer()),
+      tag,
+    }))
+  );
+  const result = await addMediaImages(incoming, `tag: ${tag}`);
+  return NextResponse.json(result);
 }
 
 export async function PATCH(req: NextRequest) {

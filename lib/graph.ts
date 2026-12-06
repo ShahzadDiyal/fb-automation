@@ -164,31 +164,81 @@ export async function fetchMe(
   return { id: String(json.id), name: String(json.name ?? "Facebook account") };
 }
 
-/** All Pages the user manages, following pagination. */
-export async function fetchUserPages(userToken: string): Promise<GraphPage[]> {
+function toGraphPage(raw: Record<string, unknown>): GraphPage {
+  const picture = raw.picture as { data?: { url?: string } } | undefined;
+  return {
+    id: String(raw.id),
+    name: String(raw.name ?? raw.id),
+    accessToken: String(raw.access_token ?? ""),
+    category: typeof raw.category === "string" ? raw.category : null,
+    pictureUrl: picture?.data?.url ?? null,
+  };
+}
+
+async function fetchPagedPages(firstUrl: string): Promise<GraphPage[]> {
   const pages: GraphPage[] = [];
-  let url: string | null = graphUrl("me/accounts", {
-    fields: "id,name,access_token,category,picture{url}",
-    limit: "100",
-    access_token: userToken,
-  });
+  let url: string | null = firstUrl;
   while (url) {
     const json = await graphFetch(url);
     const data = Array.isArray(json.data) ? json.data : [];
     for (const raw of data as Record<string, unknown>[]) {
-      const picture = raw.picture as { data?: { url?: string } } | undefined;
-      pages.push({
-        id: String(raw.id),
-        name: String(raw.name ?? raw.id),
-        accessToken: String(raw.access_token ?? ""),
-        category: typeof raw.category === "string" ? raw.category : null,
-        pictureUrl: picture?.data?.url ?? null,
-      });
+      pages.push(toGraphPage(raw));
     }
     const paging = json.paging as { next?: string } | undefined;
     url = paging?.next ?? null;
   }
   return pages;
+}
+
+/**
+ * All Pages the user manages, following pagination.
+ * me/accounts misses Pages held in a business portfolio where the user only
+ * has task access, so also merge each business's owned/client Pages
+ * (needs business_management; skipped silently if not granted).
+ */
+export async function fetchUserPages(userToken: string): Promise<GraphPage[]> {
+  const byId = new Map<string, GraphPage>();
+  const direct = await fetchPagedPages(
+    graphUrl("me/accounts", {
+      fields: "id,name,access_token,category,picture{url}",
+      limit: "100",
+      access_token: userToken,
+    })
+  );
+  for (const page of direct) byId.set(page.id, page);
+
+  try {
+    const bizJson = await graphFetch(
+      graphUrl("me/businesses", {
+        fields: "id,name",
+        limit: "100",
+        access_token: userToken,
+      })
+    );
+    const businesses = Array.isArray(bizJson.data) ? bizJson.data : [];
+    for (const biz of businesses as Record<string, unknown>[]) {
+      for (const edge of ["owned_pages", "client_pages"]) {
+        try {
+          const pages = await fetchPagedPages(
+            graphUrl(`${String(biz.id)}/${edge}`, {
+              fields: "id,name,access_token,category,picture{url}",
+              limit: "100",
+              access_token: userToken,
+            })
+          );
+          for (const page of pages) {
+            // Posting needs a Page token; skip Pages we cannot post to.
+            if (page.accessToken && !byId.has(page.id)) byId.set(page.id, page);
+          }
+        } catch {
+          // No access to this business edge; keep the Pages we already have.
+        }
+      }
+    }
+  } catch {
+    // business_management not granted; direct Pages still work.
+  }
+  return [...byId.values()];
 }
 
 /* ---------------- Publishing ---------------- */

@@ -6,9 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "templates": "node scripts/make-templates.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
     "next": "^15.3.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
