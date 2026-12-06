@@ -9,6 +9,7 @@ import {
 import GapSelector from "@/components/GapSelector";
 import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
 import { formatGap } from "@/lib/gap";
+import { parseDescriptions } from "@/lib/descriptions";
 
 interface PageRow {
   id: string; accountId: string; name: string; enabled: boolean;
@@ -48,6 +49,10 @@ export default function BatchPage() {
   const [mediaTag, setMediaTag] = useState("all");
   const [template, setTemplate] = useState("");
   const [rotateTemplates, setRotateTemplates] = useState(false);
+  // Bulk descriptions: one textarea, paste Description:1, Description:2, ...
+  // and they fill every preview post box in order.
+  const [bulkText, setBulkText] = useState("");
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
   const [cta, setCta] = useState<"none" | "message" | "whatsapp" | "call">("message");
   // Auto first comment with m.me/WhatsApp links: the per-post message
   // entry that works via API. Default ON.
@@ -89,6 +94,20 @@ export default function BatchPage() {
   const visibleMedia = media.filter((m) => mediaTag === "all" || m.tag === mediaTag);
   const mediaById = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
 
+  // Bulk descriptions counter: needed = posts per Page x selected Pages.
+  const neededDescriptions = postsPerPage * selectedPages.size;
+  const pastedDescriptions = useMemo(() => parseDescriptions(bulkText), [bulkText]);
+  const bulkStatus =
+    pastedDescriptions.length === 0
+      ? bulkText.trim()
+        ? "Koi description nahi mili. Har description se pehle Description:1, Description:2 wali line likhein."
+        : `${neededDescriptions} descriptions chahiye hain (${postsPerPage} posts x ${selectedPages.size} Pages). Neeche paste karein.`
+      : pastedDescriptions.length < neededDescriptions
+        ? `${pastedDescriptions.length} / ${neededDescriptions} descriptions paste hui hain, ${neededDescriptions - pastedDescriptions.length} kam hain. Baqi posts par caption template lagega.`
+        : pastedDescriptions.length > neededDescriptions
+          ? `${pastedDescriptions.length} / ${neededDescriptions} descriptions paste hui hain, ${pastedDescriptions.length - neededDescriptions} zyada hain. Sirf pehli ${neededDescriptions} use hongi, baqi ignore ho jayengi.`
+          : `${pastedDescriptions.length} / ${neededDescriptions} descriptions theek hain. "Descriptions fill karein" dabayein, sab post boxes bhar jayenge.`;
+
   function toggle(setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) {
     setter((prev) => {
       const next = new Set(prev);
@@ -125,18 +144,23 @@ export default function BatchPage() {
     }
   }
 
-  function generatePreview() {
-    setNotice(null);
+  /** Build preview posts from current selections; null + notice on error. */
+  function buildPreview(): PreviewPost[] | null {
     const chosenPages = pages.filter((p) => selectedPages.has(p.id));
-    if (!chosenPages.length) return setNotice("Select at least one Page.");
+    if (!chosenPages.length) {
+      setNotice("Select at least one Page.");
+      return null;
+    }
     if (sameLocation && !batchLocation.name.trim()) {
-      return setNotice(
+      setNotice(
         "Pehle upar location likh kar suggestion se select karein, phir preview banayein. Sab posts par yehi location lagegi."
       );
+      return null;
     }
     const imagePool = media.filter((m) => selectedMedia.has(m.id)).map((m) => m.id);
     if (imagesPerPost > 0 && !imagePool.length) {
-      return setNotice("Select at least one image, or set images per post to 0 for text-only posts.");
+      setNotice("Select at least one image, or set images per post to 0 for text-only posts.");
+      return null;
     }
     const locations = settings?.locations ?? [];
     const posts: PreviewPost[] = [];
@@ -189,17 +213,88 @@ export default function BatchPage() {
         });
       }
     });
+    return posts;
+  }
+
+  /**
+   * Fill preview captions from pasted descriptions, in order.
+   * Fewer than posts: remaining posts keep their template caption.
+   * More than posts: extras are ignored. Placeholders {location} {page}
+   * {index} inside a pasted description are filled per post.
+   */
+  function applyDescriptions(posts: PreviewPost[], descriptions: string[]) {
+    const filled = Math.min(posts.length, descriptions.length);
+    const next = posts.map((p, i) =>
+      i < filled
+        ? {
+            ...p,
+            caption: descriptions[i]
+              .replaceAll("{location}", p.locationName || "")
+              .replaceAll("{page}", p.pageName)
+              .replaceAll("{index}", String(p.index)),
+          }
+        : p
+    );
+    return {
+      posts: next,
+      filled,
+      remaining: posts.length - filled,
+      extra: descriptions.length - filled,
+    };
+  }
+
+  function descriptionsNotice(filled: number, remaining: number, extra: number, total: number) {
+    return (
+      `${filled} / ${total} post boxes mein descriptions fill ho gayi hain.` +
+      (remaining > 0
+        ? ` ${remaining} post(s) par description nahi mili, un par caption template laga hai, preview mein check kar lein.`
+        : "") +
+      (extra > 0 ? ` ${extra} zyada description(s) ignore ho gayi hain.` : "") +
+      ` Har caption preview mein alag se edit bhi kar sakte hain.`
+    );
+  }
+
+  function generatePreview() {
+    setNotice(null);
+    let posts = buildPreview();
+    if (!posts) return;
+    let bulkMsg = "";
+    if (pastedDescriptions.length) {
+      const r = applyDescriptions(posts, pastedDescriptions);
+      posts = r.posts;
+      bulkMsg = descriptionsNotice(r.filled, r.remaining, r.extra, posts.length) + " ";
+      setBulkNotice(bulkMsg.trim());
+    }
     setPreview(posts);
+    const chosenPages = pages.filter((p) => selectedPages.has(p.id));
     const combos = new Set(posts.map((x) => x.caption + "|" + x.imageIds.join(",")));
     const dupes = posts.length - combos.size;
     setNotice(
-      `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s), ` +
+      bulkMsg +
+        `Preview ready: ${posts.length} post(s) across ${chosenPages.length} Page(s), ` +
         `${combos.size} unique caption+image combination(s)` +
         (dupes > 0
           ? `. WARNING: ${dupes} duplicate(s) - add more caption variants (saved templates + spintax {a|b|c}) or more images before running, identical posts risk spam restriction. `
           : ". ") +
         `Edit any caption, location or images below, then press Create Queue. Posting tabhi start hogi jab Queue page par Run queue dabayenge.`
     );
+  }
+
+  function fillDescriptions() {
+    if (!pastedDescriptions.length) {
+      setBulkNotice(
+        "Pehle descriptions paste karein, har description se pehle Description:1, Description:2 wali line ho."
+      );
+      return;
+    }
+    // Preview na bana ho to pehle bana lein, phir fill karein.
+    const base = preview.length ? preview : buildPreview();
+    if (!base) return;
+    const r = applyDescriptions(base, pastedDescriptions);
+    setPreview(r.posts);
+    const msg = descriptionsNotice(r.filled, r.remaining, r.extra, r.posts.length);
+    setBulkNotice(msg);
+    setNotice(msg);
   }
 
   async function run() {
@@ -446,6 +541,47 @@ export default function BatchPage() {
               Per-post images can be changed manually in the preview.
             </p>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <label className={labelCls}>
+            Descriptions paste karein (Description:1, Description:2 ...) —{" "}
+            {neededDescriptions} descriptions chahiye hain ({postsPerPage} posts x{" "}
+            {selectedPages.size} Pages)
+          </label>
+          <textarea
+            className={`${inputCls} min-h-44`}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder={
+              "Description:1\n🛋️ Pehli post ki description yahan likhein...\n\nDescription:2\n🛋️ Doosri post ki description yahan likhein...\n\nDescription:3\n..."
+            }
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" className={btnPrimary} onClick={fillDescriptions}>
+              Descriptions fill karein
+            </button>
+            <p
+              className={`text-sm ${
+                pastedDescriptions.length === neededDescriptions && neededDescriptions > 0
+                  ? "font-medium text-emerald-700"
+                  : pastedDescriptions.length > 0
+                    ? "font-medium text-amber-700"
+                    : "text-slate-500"
+              }`}
+            >
+              {bulkStatus}
+            </p>
+          </div>
+          {bulkNotice && <p className="mt-1 text-sm text-slate-600">{bulkNotice}</p>}
+          <p className="mt-1 text-xs text-slate-500">
+            Format: har description se pehle alag line mein <b>Description:1</b>, phir us post ka
+            pura text, phir <b>Description:2</b> aur doosri post ka text, isi tarah aakhir tak.
+            Fill dabane se sab post boxes tartib se bhar jayenge, har caption preview mein alag se
+            edit bhi ho sakta hai. Descriptions kam hon to baqi posts par upar wala caption
+            template lagega. {"{location}"} {"{page}"} {"{index}"} placeholders pasted
+            descriptions mein bhi chalenge.
+          </p>
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-4">

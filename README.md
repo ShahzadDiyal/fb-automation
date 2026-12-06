@@ -139,6 +139,12 @@ in with your main Facebook ID (the one that owns/manages the Pages):
   (queue only; posting starts from **Run queue** on the Queue page). Location
   field auto-suggests real Facebook places as you type; tick *Sab posts par
   yehi location lagao* to use one selected location for every post.
+  **Bulk descriptions:** section 2 has one big textarea — if you pick
+  10 posts/Page x 5 Pages, it asks for 50 descriptions with a live counter.
+  Paste them separated by marker lines `Description:1`, `Description:2`, …
+  and press *Descriptions fill karein*: every preview post box fills in
+  order (still editable per post). Fewer than needed = remaining posts keep
+  the caption template; extra descriptions are ignored with a warning.
 - **Import** — upload one Excel (.xlsx), CSV or ZIP (sheet + images) and the
   whole plan becomes posts: one row per Page with `repeat=10` makes 10 posts
   for that Page, rotating images/locations. Preview shows totals, per-Page
