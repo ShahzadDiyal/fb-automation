@@ -22,8 +22,11 @@
  * them, selecting one fills the name and the UI notes that a Place
  * ID is still needed for the tag.
  *
- * Counts (2026-12-07): 89 entries, 62 tag-ready, 27 name-only.
- * UK: 47 entries, 32 tag-ready, 15 name-only.
+ * Counts (2026-12-07 round 2): 133 entries, 93 tag-ready, 40 name-only.
+ * UK: 47 entries, 32 tag-ready, 15 name-only (Leeds still unverified).
+ * USA: 23 entries, 22 tag-ready. Canada: 16 entries, 9 tag-ready.
+ * Australia: 13 entries, 6 tag-ready. USA/Canada/Australia IDs are
+ * Wikidata P1997 values seen in public search/entity data 2026-12-07.
  * Any worldwide location the user saves in Settings (name + Place ID)
  * also appears in suggestions, so this list never blocks him.
  */
@@ -93,9 +96,43 @@ export const LOCATION_DIRECTORY: DirectoryLocation[] = [
   { name: "New York", placeId: "108424279189115", city: "United States" },
   { name: "Los Angeles", placeId: "110970792260960", city: "United States" },
   { name: "Chicago", placeId: "108659242498155", city: "United States" },
-  { name: "Houston", placeId: "", city: "United States" },
+  { name: "Houston", placeId: "115963528414384", city: "United States" },
+  { name: "Phoenix", placeId: "105540216147364", city: "United States" },
+  { name: "Philadelphia", placeId: "101881036520836", city: "United States" },
+  { name: "San Antonio", placeId: "110297742331680", city: "United States" },
+  { name: "San Diego", placeId: "110714572282163", city: "United States" },
+  { name: "Dallas", placeId: "111762725508574", city: "United States" },
+  { name: "Austin", placeId: "106224666074625", city: "United States" },
+  { name: "San Francisco", placeId: "114952118516947", city: "United States" },
+  { name: "Seattle", placeId: "110843418940484", city: "United States" },
+  { name: "Denver", placeId: "", city: "United States" },
+  { name: "Boston", placeId: "106003956105810", city: "United States" },
+  { name: "Las Vegas", placeId: "108081209214649", city: "United States" },
+  { name: "Miami", placeId: "110148382341970", city: "United States" },
+  { name: "Atlanta", placeId: "107991659233606", city: "United States" },
+  { name: "Washington DC", placeId: "110184922344060", city: "United States" },
+  { name: "Portland", placeId: "112548152092705", city: "United States" },
+  { name: "Nashville", placeId: "106220079409935", city: "United States" },
+  { name: "Charlotte", placeId: "105715936129053", city: "United States" },
+  { name: "Detroit", placeId: "114586701886732", city: "United States" },
+  { name: "Minneapolis", placeId: "106300959405546", city: "United States" },
+  // ---- Canada main cities ----
   { name: "Toronto", placeId: "110941395597405", city: "Canada" },
   { name: "Vancouver", placeId: "108565719168398", city: "Canada" },
+  { name: "Montreal", placeId: "102184499823699", city: "Canada" },
+  { name: "Calgary", placeId: "111983945494775", city: "Canada" },
+  { name: "Ottawa", placeId: "109870912368806", city: "Canada" },
+  { name: "Edmonton", placeId: "115976748413086", city: "Canada" },
+  { name: "Winnipeg", placeId: "112276732125400", city: "Canada" },
+  { name: "Quebec City", placeId: "", city: "Canada" },
+  { name: "Hamilton", placeId: "", city: "Canada" },
+  { name: "Halifax", placeId: "", city: "Canada" },
+  { name: "Victoria", placeId: "103135879727382", city: "Canada" },
+  { name: "Regina", placeId: "", city: "Canada" },
+  { name: "Saskatoon", placeId: "", city: "Canada" },
+  { name: "London Ontario", placeId: "", city: "Canada" },
+  { name: "Kitchener", placeId: "", city: "Canada" },
+  { name: "Windsor", placeId: "108634965827573", city: "Canada" },
   { name: "Dubai", placeId: "111070818917271", city: "United Arab Emirates" },
   { name: "Abu Dhabi", placeId: "", city: "United Arab Emirates" },
   { name: "Riyadh", placeId: "", city: "Saudi Arabia" },
@@ -113,8 +150,20 @@ export const LOCATION_DIRECTORY: DirectoryLocation[] = [
   { name: "Madrid", placeId: "106504859386230", city: "Spain" },
   { name: "Rome", placeId: "115353315143936", city: "Italy" },
   { name: "Amsterdam", placeId: "111777152182368", city: "Netherlands" },
+  // ---- Australia main cities ----
   { name: "Sydney", placeId: "110884905606108", city: "Australia" },
-  { name: "Melbourne", placeId: "", city: "Australia" },
+  { name: "Melbourne", placeId: "116190411724975", city: "Australia" },
+  { name: "Brisbane", placeId: "", city: "Australia" },
+  { name: "Perth", placeId: "", city: "Australia" },
+  { name: "Adelaide", placeId: "115970731750761", city: "Australia" },
+  { name: "Canberra", placeId: "106270089409734", city: "Australia" },
+  { name: "Gold Coast", placeId: "102795059756958", city: "Australia" },
+  { name: "Newcastle Australia", placeId: "", city: "Australia" },
+  { name: "Hobart", placeId: "", city: "Australia" },
+  { name: "Darwin", placeId: "", city: "Australia" },
+  { name: "Wollongong", placeId: "112423948770568", city: "Australia" },
+  { name: "Geelong", placeId: "", city: "Australia" },
+  { name: "Cairns", placeId: "", city: "Australia" },
   { name: "Auckland", placeId: "", city: "New Zealand" },
   { name: "Singapore", placeId: "", city: "Singapore" },
   { name: "Kuala Lumpur", placeId: "106031246101831", city: "Malaysia" },
