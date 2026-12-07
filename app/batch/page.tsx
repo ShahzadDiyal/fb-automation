@@ -327,12 +327,19 @@ export default function BatchPage() {
 
   async function run() {
     if (creatingRef.current) return;
-    if (!preview.length) return setNotice("Generate the preview first.");
-    if (scheduleMode === "later" && !scheduledFor) {
-      return setNotice("Pick a schedule date/time, or switch to Publish now.");
-    }
+    // Click hotay hi button disable + spinner: double-click ka koi
+    // chance nahi. Validation fail ho to button wapas enable.
     creatingRef.current = true;
     setRunning(true);
+    if (!preview.length || (scheduleMode === "later" && !scheduledFor)) {
+      creatingRef.current = false;
+      setRunning(false);
+      return setNotice(
+        !preview.length
+          ? "Generate the preview first."
+          : "Pick a schedule date/time, or switch to Publish now."
+      );
+    }
     setNotice(null);
     try {
       const r = await api<{ batchId: string; total: number }>("/api/batches", {

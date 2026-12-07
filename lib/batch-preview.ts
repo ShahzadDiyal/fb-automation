@@ -7,8 +7,12 @@
  *   so a Page can never silently get 20 posts instead of 10, and a
  *   selected Page can never be skipped.
  * - Exactly postsPerPage posts per selected Page.
- * - Image rotation offset accounts for imagesPerPost, so Page 2 does
- *   not start inside Page 1's image range (duplicate-looking posts).
+ * - Images: har post ki PEHLI image unique hoti hai — post 1 -> image 1,
+ *   post 2 -> image 2, ... pool khatam honay tak koi repeat nahi
+ *   (270 posts + 270 images = har post ki first image alag). Baqi
+ *   images (2nd, 3rd, 4th...) har post par RANDOM aati hain, post ke
+ *   andar alag-alag aur first image se mukhtalif, taake har post
+ *   naya lage.
  */
 
 export interface PreviewPage {
@@ -47,6 +51,8 @@ export interface BatchPreviewInput {
   template: string;
   rotateTemplates: boolean;
   savedTemplates: { body: string }[];
+  /** Injectable for tests; defaults to Math.random. */
+  random?: () => number;
 }
 
 export function buildBatchPreview(input: BatchPreviewInput): BatchPreviewPost[] {
@@ -75,16 +81,34 @@ export function buildBatchPreview(input: BatchPreviewInput): BatchPreviewPost[] 
         : input.locations.length
           ? input.locations[(i + pageIdx) % input.locations.length]
           : { name: page.defaults.locationName, placeId: page.defaults.placeId };
-      // Auto-rotate images. The per-Page offset MUST include
-      // imagesPerPost: pageIdx * postsPerPage alone made Page 2 start
-      // at image 10 (for 10 posts x 4 images) instead of image 40,
-      // overlapping Page 1's sets and creating duplicate-looking posts.
+      // Images: pehli image har post ki unique — global post number
+      // ke hisaab se pool mein aagay barhti hai, pool khatam honay
+      // tak repeat nahi. Baqi images random hain (post ke andar
+      // alag, pehli se mukhtalif) taake har post naya lage.
       const imageIds: string[] = [];
-      for (let k = 0; k < imagesPerPost && imagePool.length; k++) {
-        const at =
-          (pageIdx * postsPerPage * imagesPerPost + i * imagesPerPost + k) %
-          imagePool.length;
-        imageIds.push(imagePool[at]);
+      if (imagesPerPost > 0 && imagePool.length) {
+        const postNumber = pageIdx * postsPerPage + i;
+        const first = imagePool[postNumber % imagePool.length];
+        imageIds.push(first);
+        const wanted = Math.min(imagesPerPost, imagePool.length);
+        const used = new Set(imageIds);
+        const random = input.random ?? Math.random;
+        let guard = 0;
+        while (imageIds.length < wanted && guard++ < imagePool.length * 20) {
+          const pick = imagePool[Math.floor(random() * imagePool.length)];
+          if (!used.has(pick)) {
+            used.add(pick);
+            imageIds.push(pick);
+          }
+        }
+        // Random guard kabhi khatam ho jaye (bohat chhota pool) to
+        // baqi images tartib se bhar do — post adhoora na rahe.
+        for (let k = 0; imageIds.length < wanted && k < imagePool.length; k++) {
+          if (!used.has(imagePool[k])) {
+            used.add(imagePool[k]);
+            imageIds.push(imagePool[k]);
+          }
+        }
       }
       const body =
         input.rotateTemplates && input.savedTemplates.length

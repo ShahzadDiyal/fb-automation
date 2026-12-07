@@ -361,10 +361,10 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
   const pageOrder = new Map<string, number>();
   const pageNextSlot = new Map<string, number>();
   const pagePostCount = new Map<string, number>();
-  // Per Page + image pool cursor: a Page keeps walking through its pool
-  // across rows, so the same image does not repeat on that Page until the
-  // whole pool has been used. 500 posts/day therefore do NOT need 500
-  // unique images; a pool of e.g. 100 rotates with variety.
+  // First-image cursor per image pool (sab Pages mein shared): har post
+  // ki pehli image unique hoti hai — post 1 -> image 1, post 2 -> image 2,
+  // pool khatam honay tak repeat nahi. Baqi images har post par random
+  // aati hain (post ke andar alag, pehli se mukhtalif).
   const poolCursor = new Map<string, number>();
   let validRows = 0;
   // comment_text: pehli row mein likha ho to sab posts par yehi comment;
@@ -511,11 +511,11 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
       err("caption khaali hai aur images bhi nahi hain. Har post ke liye caption ya image lazmi hai.");
     if (pool.length && imagesPerPost > pool.length)
       warn(`Sirf ${pool.length} image(s) available hain lekin images_per_post ${imagesPerPost} hai, kuch images ek hi post mein repeat nahi hongi.`);
-    if (pool.length && imagesPerPost > 0 && pool.length < repeat * imagesPerPost)
+    if (pool.length && imagesPerPost > 0 && pool.length < repeat)
       warn(
-        `Image pool chhota hai: ${pool.length} image(s) hain lekin is row ko ${repeat} posts x ${imagesPerPost} image(s) = ${repeat * imagesPerPost} chahiye. ` +
-          "Posts phir bhi chalengi, lekin kuch images is Page par dobara aayengi jab pool khatam ho jayega. " +
-          "Zyada images add karne se variety barhegi aur spam ka risk kam hoga."
+        `Image pool chhota hai: ${pool.length} image(s) hain lekin is row ki ${repeat} posts hain. ` +
+          "Har post ki pehli image pool khatam honay ke baad dobara aayegi. " +
+          "Zyada images add karne se har post ki pehli image unique rahegi."
       );
 
     issues.push(...rowIssues);
@@ -533,17 +533,15 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     const order = pageOrder.get(page.id)!;
     const locations = splitList(f.locations);
     const gapMs = gapSeconds * 1_000;
-    // Tag pools start at a different offset per Page so 50 Pages do not all
-    // post the same first image, and each Page keeps its own cursor so its
-    // images do not repeat until that Page has used the whole pool.
+    // First-image cursor pool ke hisaab se sab Pages mein shared hai:
+    // har post ki pehli image tartib se aagay barhti hai, is liye koi
+    // do posts ki pehli image same nahi hoti jab tak pool khatam na ho.
     const poolKey = poolIsTag
       ? `tag:${imageTag.toLowerCase()}`
       : `files:${pool.map((m) => m.id).join(",")}`;
-    const cursorKey = `${page.id}|${poolKey}`;
-    const poolStart =
-      poolCursor.get(cursorKey) ?? (poolIsTag ? order * Math.max(1, imagesPerPost) : 0);
+    const poolStart = poolCursor.get(poolKey) ?? 0;
     if (pool.length && imagesPerPost > 0)
-      poolCursor.set(cursorKey, poolStart + repeat * imagesPerPost);
+      poolCursor.set(poolKey, poolStart + repeat);
 
     for (let i = 0; i < repeat; i++) {
       const locationName = locations.length
@@ -570,11 +568,27 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
       const imageIds: string[] = [];
       const imageNames: string[] = [];
       if (pool.length && imagesPerPost > 0) {
-        for (let k = 0; k < imagesPerPost; k++) {
-          const item = pool[(poolStart + i * imagesPerPost + k) % pool.length];
-          if (!imageIds.includes(item.id)) {
-            imageIds.push(item.id);
-            imageNames.push(item.originalName);
+        // Pehli image unique (cursor tartib se), baqi random —
+        // post ke andar alag aur pehli se mukhtalif.
+        const first = pool[(poolStart + i) % pool.length];
+        imageIds.push(first.id);
+        imageNames.push(first.originalName);
+        const wanted = Math.min(imagesPerPost, pool.length);
+        const used = new Set(imageIds);
+        let guard = 0;
+        while (imageIds.length < wanted && guard++ < pool.length * 20) {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          if (!used.has(pick.id)) {
+            used.add(pick.id);
+            imageIds.push(pick.id);
+            imageNames.push(pick.originalName);
+          }
+        }
+        for (let k = 0; imageIds.length < wanted && k < pool.length; k++) {
+          if (!used.has(pool[k].id)) {
+            used.add(pool[k].id);
+            imageIds.push(pool[k].id);
+            imageNames.push(pool[k].originalName);
           }
         }
       }
@@ -631,9 +645,11 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
           : `Duplicate caption: yehi caption ${pages.length} Pages (${pages.join(", ")}) par kul ${group.length} posts mein repeat ho raha hai (rows ${rowsLabel(rows)}). Har Page aur har post ka caption alag likhein. Posts phir bhi chalengi.`,
     });
   }
+  // Sirf pehli image ki duplicate warning: baqi images random hoti hain,
+  // un ka repeat hona design hai, warning nahi banti.
   const imageUseByPage = new Map<string, { pageName: string; imageName: string; rows: number[]; count: number }>();
   for (const p of posts) {
-    for (const name of p.imageNames) {
+    for (const name of p.imageNames.slice(0, 1)) {
       const key = `${p.pageId}|${name.trim().toLowerCase()}`;
       const entry = imageUseByPage.get(key) ?? { pageName: p.pageName, imageName: name, rows: [], count: 0 };
       entry.count += 1;

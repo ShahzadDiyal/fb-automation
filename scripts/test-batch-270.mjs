@@ -65,15 +65,45 @@ check(
 );
 const combos = new Set(posts.map((p) => `${p.pageId}|${p.caption}|${p.imageIds.join(",")}`));
 check("koi duplicate post nahi (page+caption+images)", combos.size === posts.length);
-const imageSets = new Set(posts.map((p) => p.imageIds.join(",")));
 check(
-  "image sets overlap nahi karte pehle 66 posts tak (266/4)",
-  new Set(posts.slice(0, 66).map((p) => p.imageIds.join(","))).size === 66 &&
-    imageSets.size >= 66
+  "har post ke andar koi image repeat nahi (4 alag images)",
+  posts.every((p) => new Set(p.imageIds).size === p.imageIds.length)
 );
 check(
-  "Page 2 ki pehli post Page 1 ki images se shuru nahi hoti",
-  posts[10].imageIds[0] === "img-41"
+  "pehli image tartib se unique: post 1..266 ki first images sab alag (266/266)",
+  new Set(posts.slice(0, 266).map((p) => p.imageIds[0])).size === 266 &&
+    posts[0].imageIds[0] === "img-1" &&
+    posts[265].imageIds[0] === "img-266"
+);
+check(
+  "Page 2 ki pehli post ki first image img-11 hai (Page 1 ke 10 posts ke baad)",
+  posts[10].imageIds[0] === "img-11"
+);
+
+// User ka example: 270 posts, 270 images, 4/post — har post ki
+// pehli image unique (270/270), baqi 3 random aur post ke andar alag.
+const posts270 = buildBatchPreview({
+  pages,
+  selectedPageIds: new Set(pages.map((p) => p.id)),
+  postsPerPage: 10,
+  imagesPerPost: 4,
+  imagePool: Array.from({ length: 270 }, (_, i) => `img-${i + 1}`),
+  locations: [{ name: "London", placeId: "123" }],
+  sameLocation: false,
+  batchLocation: { name: "", placeId: "" },
+  template: "Sofa {page} post {index} in {location}",
+  rotateTemplates: false,
+  savedTemplates: [],
+});
+check(
+  "270 posts + 270 images: har post ki pehli image unique (270/270)",
+  new Set(posts270.map((p) => p.imageIds[0])).size === 270
+);
+check(
+  "270 wala case: har post mein 4 alag images, pehli baqiyon se mukhtalif",
+  posts270.every(
+    (p) => p.imageIds.length === 4 && new Set(p.imageIds).size === 4
+  )
 );
 
 // Static guards: double-submit + idempotency + stale preview.
@@ -97,6 +127,12 @@ check(
 check(
   "selection badalne par purana preview saaf ho jata hai (Pages skip nahi hongi)",
   batchPage.includes("invalidatePreview()")
+);
+check(
+  "Create Queue button click par disabled + spinner (double-click impossible)",
+  (batchPage.match(/disabled=\{running\}/g) ?? []).length >= 2 &&
+    batchPage.includes("{running && <Spinner />}") &&
+    importPage.includes("disabled={busy !== null}")
 );
 
 console.log(failures ? `\n${failures} FAIL` : "\nALL PASS");
