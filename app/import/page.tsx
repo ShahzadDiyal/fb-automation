@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Badge, Card, Empty, Spinner, api, btnGhost, btnPrimary, fmtDateTime, inputCls, labelCls,
 } from "@/components/ui";
@@ -36,6 +36,8 @@ export default function ImportPage() {
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"preview" | "run" | null>(null);
+  const creatingRef = useRef(false);
+  const clientRequestIdRef = useRef("");
   const [showAllPosts, setShowAllPosts] = useState(false);
 
   async function doPreview() {
@@ -51,6 +53,10 @@ export default function ImportPage() {
       const json = (await res.json().catch(() => ({}))) as PreviewResponse & { error?: string };
       if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`);
       setPreview(json);
+      clientRequestIdRef.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Preview failed");
     } finally {
@@ -59,7 +65,8 @@ export default function ImportPage() {
   }
 
   async function doRun() {
-    if (!preview || !preview.posts.length) return;
+    if (!preview || !preview.posts.length || creatingRef.current) return;
+    creatingRef.current = true;
     setBusy("run");
     setError(null);
     try {
@@ -81,12 +88,14 @@ export default function ImportPage() {
           // Batch-level gap is only the retry spacing fallback; each post
           // already carries its exact time from the sheet.
           gapSeconds: 20,
+          clientRequestId: clientRequestIdRef.current || undefined,
           cta: preview.posts[0].cta,
         }),
       });
       router.push("/queue?created=1");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Run failed");
+      creatingRef.current = false;
       setBusy(null);
     }
   }

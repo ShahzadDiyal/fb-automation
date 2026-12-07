@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, btnPrimary, inputCls, labelCls, useBusy,
 } from "@/components/ui";
@@ -11,6 +11,7 @@ import LocationAutocomplete, { type LocationValue } from "@/components/LocationA
 import { formatGap } from "@/lib/gap";
 import { parseDescriptions } from "@/lib/descriptions";
 import { DEFAULT_COMMENT_TEXT } from "@/lib/comment";
+import { buildBatchPreview } from "@/lib/batch-preview";
 
 interface PageRow {
   id: string; accountId: string; name: string; enabled: boolean;
@@ -73,6 +74,13 @@ export default function BatchPage() {
   const [preview, setPreview] = useState<PreviewPost[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  // Synchronous guard: React state alone lets a fast double-click fire
+  // Create Queue twice before re-render (two batches = 20 posts/Page).
+  const creatingRef = useRef(false);
+  // One idempotency key per generated preview: if the POST is retried
+  // or double-fired, the server returns the same batch instead of
+  // creating a duplicate queue.
+  const clientRequestIdRef = useRef<string>("");
   const { busy: batchBusy, run: runBusy } = useBusy();
 
   useEffect(() => {
@@ -116,7 +124,24 @@ export default function BatchPage() {
           ? `${pastedDescriptions.length} / ${neededDescriptions} — ${pastedDescriptions.length - neededDescriptions} zyada hain.`
           : `${pastedDescriptions.length} / ${neededDescriptions} descriptions ✓`;
 
+  /**
+   * Selection badal jaye to purana preview bekaar hai: usay queue mein
+   * bhejna hi woh glitch tha jis se selected Pages skip ho jati thin
+   * aur purani Pages par posts chali jati thin. Preview saaf kar dein,
+   * user dobara Generate preview karega.
+   */
+  function invalidatePreview() {
+    setPreview((prev) => {
+      if (prev.length) {
+        setNotice("Selection badal gayi hai — preview dobara Generate karein, phir Create Queue dabayein.");
+      }
+      return [];
+    });
+    clientRequestIdRef.current = "";
+  }
+
   function toggle(setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) {
+    invalidatePreview();
     setter((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -170,58 +195,21 @@ export default function BatchPage() {
       setNotice("Kam az kam ek image select karein.");
       return null;
     }
-    const locations = settings?.locations ?? [];
-    const posts: PreviewPost[] = [];
-
-    chosenPages.forEach((page, pageIdx) => {
-      for (let i = 0; i < postsPerPage; i++) {
-        // Same-location mode: the one selected location on every post.
-        // Otherwise rotate saved locations; fall back to the Page default.
-        const loc = sameLocation
-          ? batchLocation
-          : locations.length
-            ? locations[(i + pageIdx) % locations.length]
-            : { name: page.defaults.locationName, placeId: page.defaults.placeId };
-        // Auto-rotate images; offset per Page so Pages do not start identically.
-        const imageIds: string[] = [];
-        for (let k = 0; k < imagesPerPost; k++) {
-          const at = (pageIdx * postsPerPage + i * imagesPerPost + k) % imagePool.length;
-          imageIds.push(imagePool[at]);
-        }
-        const saved = settings?.templates ?? [];
-        const body =
-          rotateTemplates && saved.length
-            ? saved[(pageIdx * postsPerPage + i) % saved.length].body
-            : template.trim() || page.defaults.captionTemplate || "";
-        // Spintax: {option A|option B|option C} picks deterministically per
-        // post, so one template yields many different captions.
-        let spinN = 0;
-        const caption = body
-          .replace(/\{([^{}|]+(?:\|[^{}|]+)+)\}/g, (_m, group: string) => {
-            const opts = group.split("|");
-            let h = ((pageIdx * postsPerPage + i + 1) * 2654435761) >>> 0;
-            h ^= h >>> 13;
-            h = (h + (spinN++ + 1) * 40503) >>> 0;
-            h ^= h >>> 16;
-            return opts[h % opts.length];
-          })
-          .replaceAll("{location}", loc.name || "")
-          .replaceAll("{page}", page.name)
-          .replaceAll("{index}", String(i + 1));
-        posts.push({
-          key: `${page.id}-${i}`,
-          pageId: page.id,
-          pageName: page.name,
-          index: i + 1,
-          caption,
-          imageIds,
-          locationName: loc.name || "",
-          placeId: loc.placeId || "",
-          whatsapp: page.defaults.whatsapp || "",
-        });
-      }
+    // Pure builder: dedupes Pages by id, exactly postsPerPage per Page,
+    // correct image rotation offset. See lib/batch-preview.ts.
+    return buildBatchPreview({
+      pages,
+      selectedPageIds: selectedPages,
+      postsPerPage,
+      imagesPerPost,
+      imagePool,
+      locations: settings?.locations ?? [],
+      sameLocation,
+      batchLocation,
+      template,
+      rotateTemplates,
+      savedTemplates: settings?.templates ?? [],
     });
-    return posts;
   }
 
   /**
@@ -274,6 +262,10 @@ export default function BatchPage() {
       setBulkNotice(bulkMsg.trim());
     }
     setPreview(posts);
+    clientRequestIdRef.current =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const chosenPages = pages.filter((p) => selectedPages.has(p.id));
     const combos = new Set(posts.map((x) => x.caption + "|" + x.imageIds.join(",")));
     const dupes = posts.length - combos.size;
@@ -322,17 +314,24 @@ export default function BatchPage() {
     if (!base) return;
     const r = applyDescriptions(base, pastedDescriptions);
     setPreview(r.posts);
+    if (!clientRequestIdRef.current) {
+      clientRequestIdRef.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     const msg = descriptionsNotice(r.filled, r.remaining, r.extra, r.posts.length);
     setBulkNotice(msg);
     setNotice(msg);
   }
 
   async function run() {
-    if (running) return;
+    if (creatingRef.current) return;
     if (!preview.length) return setNotice("Generate the preview first.");
     if (scheduleMode === "later" && !scheduledFor) {
       return setNotice("Pick a schedule date/time, or switch to Publish now.");
     }
+    creatingRef.current = true;
     setRunning(true);
     setNotice(null);
     try {
@@ -350,6 +349,7 @@ export default function BatchPage() {
             whatsapp: p.whatsapp,
           })),
           gapSeconds,
+          clientRequestId: clientRequestIdRef.current || undefined,
           cta,
           autoComment,
           commentText: commentText.trim(),
@@ -360,6 +360,7 @@ export default function BatchPage() {
       router.push(`/queue?batch=${r.batchId}&created=1`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not start batch");
+      creatingRef.current = false;
       setRunning(false);
     }
   }
@@ -421,12 +422,12 @@ export default function BatchPage() {
           <div>
             <label className={labelCls}>Posts per Page</label>
             <input type="number" min={1} max={50} className={inputCls} value={postsPerPage}
-              onChange={(e) => setPostsPerPage(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+              onChange={(e) => { invalidatePreview(); setPostsPerPage(Math.max(1, Math.min(50, Number(e.target.value) || 1))); }} />
           </div>
           <div>
             <label className={labelCls}>Images per post (0–10)</label>
             <input type="number" min={0} max={10} className={inputCls} value={imagesPerPost}
-              onChange={(e) => setImagesPerPost(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} />
+              onChange={(e) => { invalidatePreview(); setImagesPerPost(Math.max(0, Math.min(10, Number(e.target.value) || 0))); }} />
           </div>
           <div>
             <label className={labelCls}>CTA button</label>
@@ -530,10 +531,10 @@ export default function BatchPage() {
                 </button>
               ))}
               <button className={`${btnGhost} !py-1 text-xs`}
-                onClick={() => setSelectedMedia(new Set(visibleMedia.map((m) => m.id)))}>
+                onClick={() => { invalidatePreview(); setSelectedMedia(new Set(visibleMedia.map((m) => m.id))); }}>
                 Select all shown
               </button>
-              <button className={`${btnGhost} !py-1 text-xs`} onClick={() => setSelectedMedia(new Set())}>
+              <button className={`${btnGhost} !py-1 text-xs`} onClick={() => { invalidatePreview(); setSelectedMedia(new Set()); }}>
                 Clear
               </button>
             </div>

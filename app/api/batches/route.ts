@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
     autoComment?: boolean; // default ON
     commentText?: string; // user ka comment text, sab posts par yehi
     scheduledFor?: string | null;
+    clientRequestId?: string; // idempotency: double-click/retry = same batch
   };
   const posts = Array.isArray(body.posts) ? body.posts : [];
   if (!posts.length) {
@@ -71,7 +72,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid schedule date/time" }, { status: 400 });
   }
 
+  const clientRequestId =
+    typeof body.clientRequestId === "string" && body.clientRequestId.trim()
+      ? body.clientRequestId.trim().slice(0, 128)
+      : undefined;
   const store = readStore();
+  // Idempotency fast path: this exact Create Queue click already made a
+  // batch (double-click, retry after a network hiccup). Return it
+  // instead of queueing every post a second time (20 posts/Page bug).
+  if (clientRequestId) {
+    const existing = store.batches.find((b) => b.clientRequestId === clientRequestId);
+    if (existing) {
+      return NextResponse.json({
+        ok: true,
+        batchId: existing.id,
+        total: existing.total,
+        status: existing.status,
+        duplicate: true,
+      });
+    }
+  }
   const pageById = new Map(store.pages.map((p) => [p.id, p]));
   const mediaIds = new Set(store.media.map((m) => m.id));
   for (const post of posts) {
@@ -161,7 +181,11 @@ export async function POST(req: NextRequest) {
     };
   });
 
-  await updateStore((s) => {
+  const created = await updateStore((s) => {
+    if (clientRequestId) {
+      const existing = s.batches.find((b) => b.clientRequestId === clientRequestId);
+      if (existing) return existing;
+    }
     s.batches.unshift({
       id: batchId,
       createdAt: nowIso,
@@ -173,6 +197,7 @@ export async function POST(req: NextRequest) {
       commentText: normalizeCommentText(body.commentText ?? "").slice(0, 2000),
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
+      clientRequestId,
     });
     s.jobs.unshift(...jobs);
     const fromImport = posts.some((p) => p.runAfter);
@@ -188,7 +213,18 @@ export async function POST(req: NextRequest) {
         " Posting ke liye Queue page par Run queue dabayein.",
       { batchId }
     );
+    return s.batches.find((b) => b.id === batchId) ?? null;
   });
 
+  if (created && created.id !== batchId) {
+    // A racing duplicate POST won; this one created nothing.
+    return NextResponse.json({
+      ok: true,
+      batchId: created.id,
+      total: created.total,
+      status: created.status,
+      duplicate: true,
+    });
+  }
   return NextResponse.json({ ok: true, batchId, total: jobs.length, status: "ready" });
 }

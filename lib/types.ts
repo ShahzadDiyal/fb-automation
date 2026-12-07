@@ -86,6 +86,8 @@ export interface Batch {
   commentText?: string; // user ka apna comment text, sab posts par yehi
   scheduledFor: string | null;
   total: number;
+  /** Idempotency key from the client: same key = same batch, never a duplicate queue. */
+  clientRequestId?: string;
 }
 
 export type JobStatus =
