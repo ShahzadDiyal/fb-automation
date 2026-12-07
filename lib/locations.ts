@@ -7,13 +7,23 @@
  * suggestions come from this directory first (instant, no token needed),
  * then the user's saved locations, then OpenStreetMap map results.
  *
- * Place IDs below are ONLY ones actually found in a source — mostly
- * Wikidata property P1997 ("Facebook Places ID") for that city, checked
- * 2026-12-06; London's ID is from facebook.com/pages/London-United-Kingdom/
- * 106078429431815. NEVER invent/guess an ID here: a wrong ID tags the
- * wrong place. Entries with placeId "" are name-only (no verified ID
- * found yet); autocomplete still shows them, selecting one fills the
- * name and the UI notes that a Place ID is still needed for the tag.
+ * Place IDs below are ONLY ones actually found in a source. The
+ * worldwide city IDs are mostly Wikidata property P1997 ("Facebook
+ * Places ID"), checked 2026-12-06; London's ID is from
+ * facebook.com/pages/London-United-Kingdom/106078429431815. The UK
+ * city/London-area IDs added 2026-12-07 came from public web search
+ * results exposing Facebook place records ("<place> has a place_id
+ * of ..."), accepted only when the record name, category (City /
+ * Neighborhood, or the Canary Wharf district record) and coordinates
+ * matched the area itself — station, venue, park and business records
+ * with the same name were rejected. NEVER invent/guess an ID here: a
+ * wrong ID tags the wrong place. Entries with placeId "" are
+ * name-only (no verified ID found yet); autocomplete still shows
+ * them, selecting one fills the name and the UI notes that a Place
+ * ID is still needed for the tag.
+ *
+ * Counts (2026-12-07): 89 entries, 62 tag-ready, 27 name-only.
+ * UK: 47 entries, 32 tag-ready, 15 name-only.
  * Any worldwide location the user saves in Settings (name + Place ID)
  * also appears in suggestions, so this list never blocks him.
  */
@@ -30,38 +40,38 @@ const UK = "United Kingdom";
 const LONDON = "London, United Kingdom";
 
 export const LOCATION_DIRECTORY: DirectoryLocation[] = [
-  // ---- London + his micro-areas (name-only unless an ID is shown) ----
+  // ---- London + his micro-areas ----
   { name: "London", placeId: "106078429431815", city: UK },
   { name: "City of London", placeId: "", city: LONDON },
-  { name: "Camden Town", placeId: "", city: LONDON },
-  { name: "Angel Islington", placeId: "", city: LONDON },
-  { name: "Hackney Central", placeId: "", city: LONDON },
+  { name: "Camden Town", placeId: "534207345518395", city: LONDON },
+  { name: "Angel Islington", placeId: "1666993824065645", city: LONDON },
+  { name: "Hackney Central", placeId: "1206650950068669", city: LONDON },
   { name: "Brixton", placeId: "", city: LONDON },
-  { name: "Peckham", placeId: "", city: LONDON },
-  { name: "Stratford", placeId: "", city: LONDON },
-  { name: "Canary Wharf", placeId: "", city: LONDON },
+  { name: "Peckham", placeId: "8726785604062306", city: LONDON },
+  { name: "Stratford", placeId: "1704375539937942", city: LONDON },
+  { name: "Canary Wharf", placeId: "1549522325616157", city: LONDON },
   { name: "Elephant and Castle", placeId: "", city: LONDON },
-  { name: "Shepherd's Bush", placeId: "", city: LONDON },
-  { name: "Clapham", placeId: "", city: LONDON },
+  { name: "Shepherd's Bush", placeId: "745907563645441", city: LONDON },
+  { name: "Clapham", placeId: "777432077014791", city: LONDON },
   { name: "Battersea", placeId: "", city: LONDON },
-  { name: "Tottenham", placeId: "", city: LONDON },
-  { name: "Wembley", placeId: "", city: LONDON },
+  { name: "Tottenham", placeId: "592686372479930", city: LONDON },
+  { name: "Wembley", placeId: "611726633853572", city: LONDON },
   { name: "Ilford", placeId: "", city: LONDON },
-  { name: "East Ham", placeId: "", city: LONDON },
-  { name: "Barking", placeId: "", city: LONDON },
-  { name: "Romford", placeId: "", city: LONDON },
-  { name: "Greenwich", placeId: "", city: LONDON },
-  { name: "Lewisham", placeId: "", city: LONDON },
+  { name: "East Ham", placeId: "480625587236861", city: LONDON },
+  { name: "Barking", placeId: "567533765103555", city: LONDON },
+  { name: "Romford", placeId: "427608795987886", city: LONDON },
+  { name: "Greenwich", placeId: "397499179148896", city: LONDON },
+  { name: "Lewisham", placeId: "477515780408233", city: LONDON },
   { name: "Shoreditch", placeId: "", city: LONDON },
-  { name: "Whitechapel", placeId: "", city: LONDON },
+  { name: "Whitechapel", placeId: "809658453741720", city: LONDON },
   { name: "Tooting", placeId: "", city: LONDON },
   { name: "Acton", placeId: "", city: LONDON },
   { name: "Kilburn", placeId: "", city: LONDON },
   { name: "Finsbury Park", placeId: "", city: LONDON },
-  { name: "Dalston", placeId: "", city: LONDON },
-  { name: "Walthamstow", placeId: "", city: LONDON },
+  { name: "Dalston", placeId: "778569700228427", city: LONDON },
+  { name: "Walthamstow", placeId: "591725505839997", city: LONDON },
   // ---- Other UK cities ----
-  { name: "Bradford", placeId: "", city: UK },
+  { name: "Bradford", placeId: "1243379403180829", city: UK },
   { name: "Birmingham", placeId: "114469421897671", city: UK },
   { name: "Manchester", placeId: "114629675219759", city: UK },
   { name: "Leeds", placeId: "", city: UK },
@@ -70,11 +80,15 @@ export const LOCATION_DIRECTORY: DirectoryLocation[] = [
   { name: "Liverpool", placeId: "105653082800923", city: UK },
   { name: "Glasgow", placeId: "106233566079281", city: UK },
   { name: "Edinburgh", placeId: "115753025103602", city: UK },
-  { name: "Cardiff", placeId: "", city: UK },
-  { name: "Bristol", placeId: "", city: UK },
+  { name: "Cardiff", placeId: "1056920384940044", city: UK },
+  { name: "Bristol", placeId: "1913658622333396", city: UK },
   { name: "Nottingham", placeId: "", city: UK },
   { name: "Coventry", placeId: "", city: UK },
-  { name: "Newcastle", placeId: "", city: UK },
+  { name: "Newcastle", placeId: "740898897443792", city: UK },
+  { name: "Belfast", placeId: "106268676078955", city: UK },
+  { name: "Oxford", placeId: "108023362564746", city: UK },
+  { name: "Cambridge", placeId: "107847249250173", city: UK },
+  { name: "Aberdeen", placeId: "109478605737093", city: UK },
   // ---- Worldwide major cities ----
   { name: "New York", placeId: "108424279189115", city: "United States" },
   { name: "Los Angeles", placeId: "110970792260960", city: "United States" },
