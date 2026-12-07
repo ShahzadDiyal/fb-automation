@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, usePolling,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, useBusy, usePolling,
 } from "@/components/ui";
 
 interface MediaItem {
@@ -21,6 +21,7 @@ export default function MediaPage() {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const { busy, run } = useBusy();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const tags = useMemo(
@@ -58,13 +59,17 @@ export default function MediaPage() {
 
   async function remove(item: MediaItem) {
     if (!confirm(`Delete "${item.originalName}" from the library?`)) return;
-    await api(`/api/media?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
-    reload();
+    await run(`delete-${item.id}`, async () => {
+      await api(`/api/media?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      reload();
+    });
   }
 
   async function retag(item: MediaItem, next: string) {
-    await api("/api/media", { method: "PATCH", body: JSON.stringify({ id: item.id, tag: next }) });
-    reload();
+    await run(`retag-${item.id}`, async () => {
+      await api("/api/media", { method: "PATCH", body: JSON.stringify({ id: item.id, tag: next }) });
+      reload();
+    });
   }
 
   return (
@@ -96,6 +101,7 @@ export default function MediaPage() {
             <p className="text-sm text-slate-600">Drag &amp; drop images here, or</p>
             <button className={`${btnPrimary} mt-2`} disabled={uploading}
               onClick={() => fileRef.current?.click()}>
+              {uploading && <Spinner />}
               {uploading ? "Uploading…" : "Choose images"}
             </button>
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
@@ -140,15 +146,18 @@ export default function MediaPage() {
                     <span className="text-xs text-slate-400">{Math.round(item.size / 1024)} KB</span>
                   </div>
                   <div className="flex gap-2">
-                    <button className={`${btnGhost} flex-1 !px-2 !py-1 text-xs`}
+                    <button className={`${btnGhost} flex-1 !px-2 !py-1 text-xs`} disabled={busy !== null}
                       onClick={() => {
                         const next = prompt("New tag for this image:", item.tag);
                         if (next) void retag(item, next);
                       }}>
-                      Retag
+                      {busy === `retag-${item.id}` && <Spinner className="h-3 w-3" />}
+                      {busy === `retag-${item.id}` ? "Saving…" : "Retag"}
                     </button>
-                    <button className={`${btnDanger} flex-1 !px-2 !py-1 text-xs`} onClick={() => remove(item)}>
-                      Delete
+                    <button className={`${btnDanger} flex-1 !px-2 !py-1 text-xs`} disabled={busy !== null}
+                      onClick={() => remove(item)}>
+                      {busy === `delete-${item.id}` && <Spinner className="h-3 w-3" />}
+                      {busy === `delete-${item.id}` ? "Deleting…" : "Delete"}
                     </button>
                   </div>
                 </div>

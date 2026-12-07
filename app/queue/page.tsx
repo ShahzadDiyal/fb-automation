@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnDanger, btnGhost, btnPrimary,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary,
   fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
 import { formatGap } from "@/lib/gap";
@@ -35,6 +35,7 @@ export default function QueuePage() {
   }, []);
 
   async function act(action: string, batchId?: string, jobId?: string) {
+    if (busy !== null) return;
     setBusy(`${action}-${batchId ?? jobId}`);
     try {
       const r = await api<{ retried?: number; started?: number }>("/api/queue", {
@@ -74,7 +75,8 @@ export default function QueuePage() {
           {data.batches.some((b) => b.status === "ready") && (
             <button className={btnPrimary} disabled={busy !== null}
               onClick={() => act("run-all")}>
-              ▶ Run all queues ({data.batches.filter((b) => b.status === "ready").length} ready)
+              {busy === "run-all-undefined" && <Spinner />}
+              {busy === "run-all-undefined" ? "Start ho raha hai…" : `▶ Run all queues (${data.batches.filter((b) => b.status === "ready").length} ready)`}
             </button>
           )}
           <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
@@ -108,24 +110,35 @@ export default function QueuePage() {
                   {batch.status === "ready" && (
                     <button className={btnPrimary} disabled={busy !== null}
                       onClick={() => act("run", batch.id)}>
-                      ▶ Run queue
+                      {busy === `run-${batch.id}` && <Spinner />}
+                      {busy === `run-${batch.id}` ? "Start ho raha hai…" : "▶ Run queue"}
                     </button>
                   )}
                   {(batch.status === "queued" || batch.status === "running") && (
                     <button className={btnGhost} disabled={busy !== null}
-                      onClick={() => act("pause", batch.id)}>Pause</button>
+                      onClick={() => act("pause", batch.id)}>
+                      {busy === `pause-${batch.id}` && <Spinner className="h-3.5 w-3.5" />}
+                      {busy === `pause-${batch.id}` ? "Pausing…" : "Pause"}
+                    </button>
                   )}
                   {batch.status === "paused" && (
                     <button className={btnPrimary} disabled={busy !== null}
-                      onClick={() => act("resume", batch.id)}>▶ Run queue (resume)</button>
+                      onClick={() => act("resume", batch.id)}>
+                      {busy === `resume-${batch.id}` && <Spinner />}
+                      {busy === `resume-${batch.id}` ? "Start ho raha hai…" : "▶ Run queue (resume)"}
+                    </button>
                   )}
                   {c.failed > 0 && (
                     <button className={btnGhost} disabled={busy !== null}
-                      onClick={() => act("retry-failed", batch.id)}>Retry failed ({c.failed})</button>
+                      onClick={() => act("retry-failed", batch.id)}>
+                      {busy === `retry-failed-${batch.id}` && <Spinner className="h-3.5 w-3.5" />}
+                      {busy === `retry-failed-${batch.id}` ? "Retrying…" : `Retry failed (${c.failed})`}
+                    </button>
                   )}
                   <button className={btnDanger} disabled={busy !== null}
                     onClick={() => confirm("Cancel all waiting posts in this batch?") && act("cancel", batch.id)}>
-                    Cancel batch
+                    {busy === `cancel-${batch.id}` && <Spinner className="h-3.5 w-3.5" />}
+                    {busy === `cancel-${batch.id}` ? "Cancelling…" : "Cancel batch"}
                   </button>
                 </div>
               }
@@ -170,7 +183,10 @@ export default function QueuePage() {
                           {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
                           {job.status === "failed" && (
                             <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
-                              onClick={() => act("retry-failed", undefined, job.id)}>Retry</button>
+                              onClick={() => act("retry-failed", undefined, job.id)}>
+                              {busy === `retry-failed-${job.id}` && <Spinner className="h-3 w-3" />}
+                              {busy === `retry-failed-${job.id}` ? "Retrying…" : "Retry"}
+                            </button>
                           )}
                         </td>
                       </tr>

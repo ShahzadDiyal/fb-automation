@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { api, btnGhost, inputCls } from "@/components/ui";
+import { Spinner, api, btnGhost, inputCls } from "@/components/ui";
 
 export interface PlacePick {
   id: string;
@@ -74,6 +74,7 @@ export default function PlaceSearch({
           }}
         />
         <button type="button" className={btnGhost} disabled={searching} onClick={() => void search()}>
+          {searching && <Spinner className="h-3.5 w-3.5" />}
           {searching ? "Searching…" : "Search Place ID"}
         </button>
       </div>

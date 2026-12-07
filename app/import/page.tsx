@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  Badge, Card, Empty, api, btnGhost, btnPrimary, fmtDateTime, inputCls, labelCls,
+  Badge, Card, Empty, Spinner, api, btnGhost, btnPrimary, fmtDateTime, inputCls, labelCls,
 } from "@/components/ui";
 import type { ImportPreview } from "@/lib/import";
 
@@ -131,6 +131,7 @@ export default function ImportPage() {
             }}
           />
           <button className={btnPrimary} disabled={!file || busy !== null} onClick={doPreview}>
+            {busy === "preview" && <Spinner />}
             {busy === "preview" ? "Parh raha hai..." : "2. Preview check karein"}
           </button>
         </div>
@@ -210,6 +211,7 @@ export default function ImportPage() {
             ) : (
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button className={btnPrimary} disabled={busy !== null} onClick={doRun}>
+                  {busy === "run" && <Spinner />}
                   {busy === "run"
                     ? "Queue mein daal raha hai..."
                     : `3. Create Queue: ${preview.totals.totalPosts} posts ki queue banayein`}

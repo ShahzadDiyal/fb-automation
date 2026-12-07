@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnGhost, btnPrimary, inputCls, labelCls,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, btnPrimary, inputCls, labelCls, useBusy,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
 import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
@@ -73,6 +73,7 @@ export default function BatchPage() {
   const [preview, setPreview] = useState<PreviewPost[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  const { busy: batchBusy, run: runBusy } = useBusy();
 
   useEffect(() => {
     Promise.all([
@@ -327,6 +328,7 @@ export default function BatchPage() {
   }
 
   async function run() {
+    if (running) return;
     if (!preview.length) return setNotice("Generate the preview first.");
     if (scheduleMode === "later" && !scheduledFor) {
       return setNotice("Pick a schedule date/time, or switch to Publish now.");
@@ -572,17 +574,23 @@ export default function BatchPage() {
             }
           />
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" className={btnPrimary} onClick={fillDescriptions}>
-              Descriptions fill karein
+            <button type="button" className={btnPrimary} disabled={batchBusy !== null}
+              onClick={() => void runBusy("fill", async () => {
+                await new Promise((r) => setTimeout(r, 60));
+                fillDescriptions();
+              })}>
+              {batchBusy === "fill" && <Spinner />}
+              {batchBusy === "fill" ? "Fill ho raha hai…" : "Descriptions fill karein"}
             </button>
-            <label className={`${btnGhost} cursor-pointer`}>
-              Text file upload karein (.txt)
+            <label className={`${btnGhost} ${batchBusy === "txt" ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
+              {batchBusy === "txt" && <Spinner className="h-3.5 w-3.5" />}
+              {batchBusy === "txt" ? "File parh raha hai…" : "Text file upload karein (.txt)"}
               <input
                 type="file"
                 accept=".txt,.md,text/plain,text/markdown"
                 className="hidden"
                 onChange={(e) => {
-                  void onDescriptionsFile(e.target.files?.[0]);
+                  void runBusy("txt", () => onDescriptionsFile(e.target.files?.[0]));
                   e.target.value = "";
                 }}
               />
@@ -623,7 +631,14 @@ export default function BatchPage() {
                 onChange={(e) => setScheduledFor(e.target.value)} />
             </div>
           )}
-          <button className={btnPrimary} onClick={generatePreview}>Generate preview</button>
+          <button className={btnPrimary} disabled={batchBusy !== null}
+            onClick={() => void runBusy("preview", async () => {
+              await new Promise((r) => setTimeout(r, 60));
+              generatePreview();
+            })}>
+            {batchBusy === "preview" && <Spinner />}
+            {batchBusy === "preview" ? "Preview ban raha hai…" : "Generate preview"}
+          </button>
         </div>
       </Card>
 
@@ -632,6 +647,7 @@ export default function BatchPage() {
           title={`3 · Preview (${preview.length} posts)`}
           action={
             <button className={btnPrimary} disabled={running} onClick={run}>
+              {running && <Spinner />}
               {running ? "Queue bana raha hai…" : `Create Queue — ${preview.length} post(s)`}
             </button>
           }
@@ -724,6 +740,7 @@ export default function BatchPage() {
           </div>
           <div className="mt-4 flex justify-end">
             <button className={btnPrimary} disabled={running} onClick={run}>
+              {running && <Spinner />}
               {running ? "Queue bana raha hai…" : `Create Queue — ${preview.length} post(s)`}
             </button>
           </div>

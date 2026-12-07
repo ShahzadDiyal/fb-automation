@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnDanger, btnGhost, btnPrimary,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary,
   fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
 
@@ -35,7 +35,7 @@ function AccountsInner() {
   const urlError = params.get("error");
 
   async function sync(id: string) {
-    setBusy(id);
+    setBusy(`sync-${id}`);
     setNotice(null);
     try {
       const r = await api<{ pages: number }>("/api/accounts/sync", {
@@ -54,7 +54,7 @@ function AccountsInner() {
 
   async function disconnect(account: AccountRow) {
     if (!confirm(`Disconnect "${account.name}"? Its Pages will be removed from this app. Posted history stays.`)) return;
-    setBusy(account.id);
+    setBusy(`disconnect-${account.id}`);
     try {
       await api(`/api/accounts?id=${encodeURIComponent(account.id)}`, { method: "DELETE" });
       reload();
@@ -72,7 +72,12 @@ function AccountsInner() {
           <h1 className="text-2xl font-semibold lg:hidden">Facebook Accounts</h1>
         </div>
         {data?.appConfigured ? (
-          <a href="/api/auth/facebook" className={btnPrimary}>+ Connect Facebook ID</a>
+          <a href="/api/auth/facebook" className={btnPrimary}
+            aria-disabled={busy === "connect"}
+            onClick={(e) => { if (busy) e.preventDefault(); else setBusy("connect"); }}>
+            {busy === "connect" && <Spinner />}
+            {busy === "connect" ? "Facebook khul raha hai…" : "+ Connect Facebook ID"}
+          </a>
         ) : (
           <Link href="/settings" className={btnPrimary}>Enter App ID / Secret first</Link>
         )}
@@ -139,12 +144,19 @@ function AccountsInner() {
                     <td className="py-3 pr-3">{fmtDateTime(a.lastSyncAt)}</td>
                     <td className="py-3">
                       <div className="flex flex-wrap gap-2">
-                        <button className={btnGhost} disabled={busy === a.id} onClick={() => sync(a.id)}>
-                          {busy === a.id ? "Syncing…" : "Sync Pages"}
+                        <button className={btnGhost} disabled={busy !== null} onClick={() => sync(a.id)}>
+                          {busy === `sync-${a.id}` && <Spinner className="h-3.5 w-3.5" />}
+                          {busy === `sync-${a.id}` ? "Syncing…" : "Sync Pages"}
                         </button>
-                        <a className={btnGhost} href="/api/auth/facebook">Reconnect</a>
-                        <button className={btnDanger} disabled={busy === a.id} onClick={() => disconnect(a)}>
-                          Disconnect
+                        <a className={btnGhost} href="/api/auth/facebook"
+                          aria-disabled={busy !== null}
+                          onClick={(e) => { if (busy) e.preventDefault(); else setBusy(`reconnect-${a.id}`); }}>
+                          {busy === `reconnect-${a.id}` && <Spinner className="h-3.5 w-3.5" />}
+                          {busy === `reconnect-${a.id}` ? "Facebook khul raha hai…" : "Reconnect"}
+                        </a>
+                        <button className={btnDanger} disabled={busy !== null} onClick={() => disconnect(a)}>
+                          {busy === `disconnect-${a.id}` && <Spinner className="h-3.5 w-3.5" />}
+                          {busy === `disconnect-${a.id}` ? "Disconnecting…" : "Disconnect"}
                         </button>
                       </div>
                     </td>

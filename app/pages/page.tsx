@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnGhost, inputCls, labelCls, statusTone, usePolling,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, inputCls, labelCls, statusTone, useBusy, usePolling,
 } from "@/components/ui";
 import PlaceSearch from "@/components/PlaceSearch";
 
@@ -25,6 +25,7 @@ export default function PagesPage() {
   const { data, error, reload } = usePolling<PagesData>("/api/pages");
   const [drafts, setDrafts] = useState<Record<string, PageRow["defaults"]>>({});
   const [savedId, setSavedId] = useState<string | null>(null);
+  const { busy, run } = useBusy();
 
   useEffect(() => {
     if (data) {
@@ -33,21 +34,25 @@ export default function PagesPage() {
   }, [data]);
 
   async function toggle(page: PageRow) {
-    await api("/api/pages", {
-      method: "PATCH",
-      body: JSON.stringify({ id: page.id, enabled: !page.enabled }),
+    await run(`toggle-${page.id}`, async () => {
+      await api("/api/pages", {
+        method: "PATCH",
+        body: JSON.stringify({ id: page.id, enabled: !page.enabled }),
+      });
+      reload();
     });
-    reload();
   }
 
   async function saveDefaults(page: PageRow) {
-    await api("/api/pages", {
-      method: "PATCH",
-      body: JSON.stringify({ id: page.id, defaults: drafts[page.id] }),
+    await run(`save-${page.id}`, async () => {
+      await api("/api/pages", {
+        method: "PATCH",
+        body: JSON.stringify({ id: page.id, defaults: drafts[page.id] }),
+      });
+      setSavedId(page.id);
+      setTimeout(() => setSavedId(null), 2000);
+      reload();
     });
-    setSavedId(page.id);
-    setTimeout(() => setSavedId(null), 2000);
-    reload();
   }
 
   if (error) return <p className="text-red-700">{error}</p>;
@@ -106,10 +111,12 @@ export default function PagesPage() {
                           <input
                             type="checkbox"
                             checked={page.enabled}
+                            disabled={busy !== null}
                             onChange={() => toggle(page)}
                             className="h-4 w-4 accent-[#1877f2]"
                           />
                           Enabled for posting
+                          {busy === `toggle-${page.id}` && <Spinner className="h-3.5 w-3.5" />}
                         </label>
                       </div>
 
@@ -142,7 +149,10 @@ export default function PagesPage() {
                         />
                       </div>
                       <div className="mt-3 flex items-center gap-3">
-                        <button className={btnGhost} onClick={() => saveDefaults(page)}>Save defaults</button>
+                        <button className={btnGhost} disabled={busy !== null} onClick={() => saveDefaults(page)}>
+                          {busy === `save-${page.id}` && <Spinner className="h-3.5 w-3.5" />}
+                          {busy === `save-${page.id}` ? "Saving…" : "Save defaults"}
+                        </button>
                         {savedId === page.id && <span className="text-sm text-emerald-700">Saved ✓</span>}
                       </div>
                     </div>

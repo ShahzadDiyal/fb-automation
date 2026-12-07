@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
-  Badge, Card, Shimmer, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
+  Badge, Card, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
 import PlaceSearch from "@/components/PlaceSearch";
@@ -281,6 +281,7 @@ function SettingsInner() {
 
       <div className="flex justify-end">
         <button className={btnPrimary} disabled={saving} onClick={save}>
+          {saving && <Spinner />}
           {saving ? "Saving…" : "Save all settings"}
         </button>
       </div>

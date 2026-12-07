@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, api, btnGhost, fmtDateTime, statusTone, usePolling,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, fmtDateTime, statusTone, useBusy, usePolling,
 } from "@/components/ui";
 import JobVerification, { type VerificationRow } from "@/components/JobVerification";
 
@@ -22,14 +22,21 @@ export default function HistoryPage() {
   const { data, error, reload } = usePolling<HistoryData>("/api/history", 10000);
   const [filter, setFilter] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
+  const { busy, run } = useBusy();
 
   async function retry(jobId: string) {
-    const r = await api<{ retried: number }>("/api/queue", {
-      method: "POST",
-      body: JSON.stringify({ action: "retry-failed", jobId }),
+    await run(`retry-${jobId}`, async () => {
+      try {
+        const r = await api<{ retried: number }>("/api/queue", {
+          method: "POST",
+          body: JSON.stringify({ action: "retry-failed", jobId }),
+        });
+        setNotice(`Re-queued ${r.retried} post(s). Watch it in the Queue.`);
+        reload();
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : "Retry failed");
+      }
     });
-    setNotice(`Re-queued ${r.retried} post(s). Watch it in the Queue.`);
-    reload();
   }
 
   if (error) return <p className="text-red-700">{error}</p>;
@@ -100,8 +107,10 @@ export default function HistoryPage() {
                       {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                       {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
                       {job.status === "failed" && (
-                        <button className={`${btnGhost} mt-1 !py-1 text-xs`} onClick={() => retry(job.id)}>
-                          Retry this post
+                        <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
+                          onClick={() => retry(job.id)}>
+                          {busy === `retry-${job.id}` && <Spinner className="h-3 w-3" />}
+                          {busy === `retry-${job.id}` ? "Retrying…" : "Retry this post"}
                         </button>
                       )}
                     </td>

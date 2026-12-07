@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function Shimmer({ rows = 3 }: { rows?: number }) {
   return (
@@ -10,6 +10,37 @@ export function Shimmer({ rows = 3 }: { rows?: number }) {
       ))}
     </div>
   );
+}
+
+/** Chhota spinner jo button ke andar chalta hai jab action chal raha ho. */
+export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg className={`animate-spin ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+    </svg>
+  );
+}
+
+/**
+ * Button loading state: ek waqt mein ek action, double click rukta hai.
+ * busy = chal rahe action ki key (maslan "sync-<id>"), null = khaali.
+ */
+export function useBusy() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const guard = useRef(false);
+  async function run<T>(key: string, fn: () => Promise<T> | T): Promise<T | undefined> {
+    if (guard.current) return undefined;
+    guard.current = true;
+    setBusy(key);
+    try {
+      return await fn();
+    } finally {
+      guard.current = false;
+      setBusy(null);
+    }
+  }
+  return { busy, setBusy, run, isBusy: (key: string) => busy === key };
 }
 
 export function Card({
