@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureWorker, retryFailed, runAllReadyBatches, setBatchStatus } from "@/lib/queue";
+import { ensureWorker, retryFailed, retryJob, runAllReadyBatches, setBatchStatus } from "@/lib/queue";
 import { readStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -24,13 +24,18 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   ensureWorker();
   const body = (await req.json().catch(() => ({}))) as {
-    action?: "run" | "run-all" | "pause" | "resume" | "cancel" | "retry-failed";
+    action?: "run" | "run-all" | "pause" | "resume" | "cancel" | "retry-failed" | "retry-job";
     batchId?: string;
     jobId?: string;
   };
   if (body.action === "run-all") {
     const started = await runAllReadyBatches();
     return NextResponse.json({ ok: true, started });
+  }
+  if (body.action === "retry-job") {
+    if (!body.jobId) return NextResponse.json({ error: "jobId chahiye" }, { status: 400 });
+    const result = await retryJob(body.jobId);
+    return NextResponse.json({ ok: true, retried: result.retried ? 1 : 0, reason: result.reason });
   }
   if (body.action === "retry-failed") {
     const count = await retryFailed({ jobId: body.jobId, batchId: body.batchId });

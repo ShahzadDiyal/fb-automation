@@ -134,6 +134,9 @@ export interface Job {
   createdAt: string;
   updatedAt: string;
   finishedAt: string | null;
+  claimedAt?: string | null; // running claim ka time; 5 min purana = stuck
+  claimId?: string | null; // sirf yehi worker result likh sakta hai
+  retryArmed?: boolean; // sirf ye post retry chalegi, batch disturb nahi hogi
 }
 
 export interface LogEntry {

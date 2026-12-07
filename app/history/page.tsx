@@ -5,12 +5,14 @@ import {
   Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, fmtDateTime, statusTone, useBusy, usePolling,
 } from "@/components/ui";
 import JobVerification, { type VerificationRow } from "@/components/JobVerification";
+import { canRetryJob, isStuckJob } from "@/lib/retry";
 
 interface JobRow {
   id: string; batchId: string; pageName: string; caption: string;
   imageIds: string[]; locationName: string; cta: string; status: string;
   attempts: number; fbPostId: string | null; fbPostUrl: string | null;
   error: string | null; warning: string | null; finishedAt: string | null;
+  runAfter: string; updatedAt: string; claimedAt?: string | null;
   verification?: VerificationRow | null;
 }
 interface HistoryData {
@@ -27,11 +29,11 @@ export default function HistoryPage() {
   async function retry(jobId: string) {
     await run(`retry-${jobId}`, async () => {
       try {
-        const r = await api<{ retried: number }>("/api/queue", {
+        const r = await api<{ retried: number; reason?: string }>("/api/queue", {
           method: "POST",
-          body: JSON.stringify({ action: "retry-failed", jobId }),
+          body: JSON.stringify({ action: "retry-job", jobId }),
         });
-        setNotice(`Re-queued ${r.retried} post(s). Watch it in the Queue.`);
+        setNotice(r.reason ?? `Re-queued ${r.retried} post(s). Watch it in the Queue.`);
         reload();
       } catch (e) {
         setNotice(e instanceof Error ? e.message : "Retry failed");
@@ -106,11 +108,14 @@ export default function HistoryPage() {
                       <JobVerification verification={job.verification} />
                       {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                       {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
-                      {job.status === "failed" && (
+                      {isStuckJob(job) && (
+                        <p className="max-w-sm text-xs text-amber-700">Ye post ruki hui hai (5 minute se zyada). Sirf isay retry karein, baqi posts disturb nahi hongi.</p>
+                      )}
+                      {canRetryJob(job) && (
                         <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
                           onClick={() => retry(job.id)}>
                           {busy === `retry-${job.id}` && <Spinner className="h-3 w-3" />}
-                          {busy === `retry-${job.id}` ? "Retrying…" : "Retry this post"}
+                          {busy === `retry-${job.id}` ? "Retrying…" : "Retry sirf ye post"}
                         </button>
                       )}
                     </td>

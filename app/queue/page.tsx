@@ -7,6 +7,7 @@ import {
   fmtDateTime, statusTone, usePolling,
 } from "@/components/ui";
 import { formatGap } from "@/lib/gap";
+import { canRetryJob, isStuckJob } from "@/lib/retry";
 import JobVerification, { type VerificationRow } from "@/components/JobVerification";
 
 interface BatchRow {
@@ -18,6 +19,7 @@ interface JobRow {
   imageIds: string[]; locationName: string; runAfter: string; status: string;
   attempts: number; error: string | null; warning: string | null;
   fbPostUrl: string | null; verification?: VerificationRow | null;
+  updatedAt: string; claimedAt?: string | null;
 }
 interface QueueData { batches: BatchRow[]; jobs: JobRow[]; recentBatches: BatchRow[] }
 
@@ -38,11 +40,12 @@ export default function QueuePage() {
     if (busy !== null) return;
     setBusy(`${action}-${batchId ?? jobId}`);
     try {
-      const r = await api<{ retried?: number; started?: number }>("/api/queue", {
+      const r = await api<{ retried?: number; started?: number; reason?: string }>("/api/queue", {
         method: "POST",
         body: JSON.stringify({ action, batchId, jobId }),
       });
       if (action === "retry-failed") setNotice(`Re-queued ${r.retried ?? 0} failed post(s).`);
+      if (action === "retry-job") setNotice(r.reason ?? "Post retry queue mein lag gayi hai.");
       if (action === "run") setNotice("Queue start ho gayi hai, posts gap ke saath jayengi.");
       if (action === "run-all") setNotice("Saari ready queues start ho gayi hain.");
       reload();
@@ -181,11 +184,14 @@ export default function QueuePage() {
                           <JobVerification verification={job.verification} />
                           {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                           {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
-                          {job.status === "failed" && (
+                          {isStuckJob(job) && (
+                            <p className="max-w-sm text-xs text-amber-700">Ye post ruki hui hai (5 minute se zyada). Sirf isay retry karein, baqi posts disturb nahi hongi.</p>
+                          )}
+                          {canRetryJob(job) && (
                             <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
-                              onClick={() => act("retry-failed", undefined, job.id)}>
-                              {busy === `retry-failed-${job.id}` && <Spinner className="h-3 w-3" />}
-                              {busy === `retry-failed-${job.id}` ? "Retrying…" : "Retry"}
+                              onClick={() => act("retry-job", undefined, job.id)}>
+                              {busy === `retry-job-${job.id}` && <Spinner className="h-3 w-3" />}
+                              {busy === `retry-job-${job.id}` ? "Retrying…" : "Retry sirf ye post"}
                             </button>
                           )}
                         </td>

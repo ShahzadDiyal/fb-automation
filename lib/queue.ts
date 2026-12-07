@@ -1,4 +1,6 @@
+import { randomUUID } from "crypto";
 import { decrypt } from "./crypto";
+import { failureReasonRomanUrdu, retryOneJobInStore } from "./retry";
 import {
   GraphError,
   messageCommentText,
@@ -90,7 +92,7 @@ async function tick() {
       .filter(
         (j) =>
           j.status === "pending" &&
-          armedBatches.has(j.batchId) &&
+          (armedBatches.has(j.batchId) || j.retryArmed) &&
           new Date(j.runAfter).getTime() <= now &&
           !runningPages.has(j.pageId)
       )
@@ -121,7 +123,10 @@ async function runJob(jobId: string) {
     if (!job || job.status !== "pending") return null;
     job.status = "running";
     job.attempts += 1;
-    job.updatedAt = new Date().toISOString();
+    job.claimedAt = new Date().toISOString();
+    job.claimId = randomUUID();
+    job.retryArmed = false;
+    job.updatedAt = job.claimedAt;
     recomputeBatchStatus(store, job.batchId);
     return structuredClone(job);
   });
@@ -179,7 +184,7 @@ async function runJob(jobId: string) {
                 });
               }
               const job = s.jobs.find((j) => j.id === jobId);
-              if (job) job.placeId = resolved.id;
+              if (job && job.claimId === claimed.claimId) job.placeId = resolved.id;
             });
           } else {
             resolveWarning =
@@ -280,8 +285,12 @@ async function runJob(jobId: string) {
 
     await updateStore((s) => {
       const job = s.jobs.find((j) => j.id === jobId);
-      if (!job) return;
+      // Stuck retry ne claim release kar diya ho to purana worker
+      // nayi attempt ko overwrite nahi karega.
+      if (!job || job.claimId !== claimed.claimId) return;
       job.status = "done";
+      job.claimedAt = null;
+      job.claimId = null;
       job.fbPostId = result.postId;
       job.fbPostUrl = `https://www.facebook.com/${result.postId}`;
       job.error = null;
@@ -303,11 +312,20 @@ async function runJob(jobId: string) {
     const transient = graphErr ? graphErr.transient || graphErr.httpStatus === 0 : false;
     const authFatal = graphErr?.authFatal ?? false;
 
+    const reason = failureReasonRomanUrdu({
+      message,
+      code: graphErr?.code ?? null,
+      httpStatus: graphErr?.httpStatus,
+      authFatal,
+      transient,
+    });
     await updateStore((s) => {
       const job = s.jobs.find((j) => j.id === jobId);
-      if (!job) return;
+      if (!job || job.claimId !== claimed.claimId) return;
       job.updatedAt = new Date().toISOString();
-      job.error = message;
+      job.claimedAt = null;
+      job.claimId = null;
+      job.error = reason;
 
       if (authFatal) {
         job.status = "failed";
@@ -340,6 +358,7 @@ async function runJob(jobId: string) {
         );
       } else if (transient && job.attempts < MAX_ATTEMPTS) {
         job.status = "pending";
+        job.retryArmed = true; // arzi error par sirf yehi post dobara chalegi
         const delay = BACKOFF_MS[Math.min(job.attempts - 1, BACKOFF_MS.length - 1)];
         job.runAfter = new Date(Date.now() + delay).toISOString();
         addLog(
@@ -359,6 +378,25 @@ async function runJob(jobId: string) {
       recomputeBatchStatus(s, job.batchId);
     });
   }
+}
+
+/**
+ * Sirf ek ruki hui / failed post retry karein. Baqi posts aur batch
+ * status bilkul disturb nahi hote; ya post ho jayegi ya clear wajah
+ * ke saath fail show hogi.
+ */
+export async function retryJob(jobId: string) {
+  return updateStore((store) => {
+    const result = retryOneJobInStore(store, jobId);
+    if (result.retried) {
+      const job = store.jobs.find((j) => j.id === jobId);
+      addLog(store, "info", `Sirf ek post retry queue mein lagi: ${job?.pageName ?? jobId}. Baqi posts disturb nahi huin.`, {
+        batchId: job?.batchId,
+        jobId,
+      });
+    }
+    return result;
+  });
 }
 
 /** Re-queue failed jobs (one job, or all failed in a batch), spaced by the batch gap. */
