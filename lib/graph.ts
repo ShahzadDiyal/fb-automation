@@ -3,7 +3,11 @@ import path from "path";
 import { decrypt } from "./crypto";
 import { readStore, UPLOADS_DIR } from "./store";
 import type { CtaType, Job, MediaItem } from "./types";
-import { DEFAULT_WHATSAPP_DIGITS, renderCommentText } from "./comment";
+import {
+  DEFAULT_WHATSAPP_DIGITS,
+  normalizeCommentText,
+  renderCommentText,
+} from "./comment";
 
 export { DEFAULT_WHATSAPP_DIGITS };
 
@@ -532,12 +536,20 @@ export async function postFirstComment(
   pageToken: string,
   message: string
 ): Promise<string> {
-  const form = new FormData();
-  form.append("message", message);
-  form.append("access_token", pageToken);
+  // Multipart FormData NAHI: wo har \n ko \r\n bana deta hai aur
+  // Facebook ka comment endpoint un line breaks ko gira kar poora
+  // comment ek hi line mein merge kar deta hai. URL-encoded body mein
+  // line break %0A ban kar jata hai aur Facebook har line alag rakhta hai.
+  const body = new URLSearchParams();
+  body.append("message", normalizeCommentText(message));
+  body.append("access_token", pageToken);
   const json = await graphFetch(
     `https://graph.facebook.com/${metaConfig().graphVersion}/${encodeURIComponent(postId)}/comments`,
-    { method: "POST", body: form }
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    }
   );
   return String(json.id ?? "");
 }

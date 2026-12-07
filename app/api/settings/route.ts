@@ -3,6 +3,7 @@ import { encryptionKeyIsDevOnly, encrypt, newId } from "@/lib/crypto";
 import { readStore, updateStore } from "@/lib/store";
 import type { CaptionTemplate, SavedLocation } from "@/lib/types";
 import { clampGapSeconds } from "@/lib/gap";
+import { normalizeCommentText } from "@/lib/comment";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export async function PUT(req: NextRequest) {
         }));
     }
     if (typeof body.defaultCommentText === "string") {
-      s.defaultCommentText = body.defaultCommentText.slice(0, 2000);
+      s.defaultCommentText = normalizeCommentText(body.defaultCommentText).slice(0, 2000);
     }
     if (Array.isArray(body.templates)) {
       s.templates = body.templates

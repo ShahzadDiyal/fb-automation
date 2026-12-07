@@ -21,6 +21,15 @@ export const DEFAULT_COMMENT_TEXT =
   "pehle check karein phir pay karein! " +
   `📲 WhatsApp: https://wa.me/${DEFAULT_WHATSAPP_DIGITS} · Messenger: {messenger}`;
 
+/**
+ * Line breaks mehfooz rakhein: Windows wale \r\n (aur purane \r) ko \n
+ * bana dein, lekin andar ki blank lines / spacing bilkul na chhedein.
+ * Facebook comment mein har line alag dikhni chahiye, merge nahi.
+ */
+export function normalizeCommentText(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
 export interface CommentContext {
   pageId: string;
   pageName?: string;
@@ -39,7 +48,8 @@ export function renderCommentText(
 ): string {
   const digits =
     (ctx.whatsapp ?? "").replace(/[^\d]/g, "") || DEFAULT_WHATSAPP_DIGITS;
-  let text = (template ?? "").trim() || DEFAULT_COMMENT_TEXT;
+  // Sirf shuru/aakhir ki khaali jagah hate, andar ki lines/blank lines nahi.
+  let text = normalizeCommentText(template ?? "").trim() || DEFAULT_COMMENT_TEXT;
   // Default text bilkul waisa hi ho aur number set kiya gaya ho to
   // WhatsApp link usi number ka lagega, default number ka nahi.
   if (text === DEFAULT_COMMENT_TEXT && digits !== DEFAULT_WHATSAPP_DIGITS) {

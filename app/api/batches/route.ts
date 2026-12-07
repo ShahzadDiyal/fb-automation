@@ -4,6 +4,7 @@ import { ensureWorker } from "@/lib/queue";
 import { addLog, readStore, updateStore } from "@/lib/store";
 import type { CtaType, Job } from "@/lib/types";
 import { clampGapSeconds, formatGap } from "@/lib/gap";
+import { normalizeCommentText } from "@/lib/comment";
 
 export const dynamic = "force-dynamic";
 
@@ -140,11 +141,12 @@ export async function POST(req: NextRequest) {
       autoComment: post.autoComment ?? body.autoComment ?? true,
       // Per-post (import) > batch (Create Batch field) > Settings default.
       // Khaali reh jaye to publish par built-in default message lagega.
-      commentText: (
+      // Line breaks mehfooz: sirf \r\n -> \n, andar ki lines nahi chhedni.
+      commentText: normalizeCommentText(
         post.commentText ??
-        body.commentText ??
-        store.settings.defaultCommentText ??
-        ""
+          body.commentText ??
+          store.settings.defaultCommentText ??
+          ""
       ).slice(0, 2000),
       runAfter,
       status: "pending",
@@ -168,7 +170,7 @@ export async function POST(req: NextRequest) {
       gapSeconds,
       cta,
       autoComment: body.autoComment ?? true,
-      commentText: (body.commentText ?? "").slice(0, 2000),
+      commentText: normalizeCommentText(body.commentText ?? "").slice(0, 2000),
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
     });
