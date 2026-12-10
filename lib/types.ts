@@ -20,7 +20,8 @@ export interface Settings {
   timezone: string;
   locations: SavedLocation[];
   templates: CaptionTemplate[];
-  defaultCommentText?: string; // auto first comment; blank = built-in default
+  defaultCommentText?: string; // back-compat single text ("---" line = alag comment)
+  defaultCommentTexts?: string[]; // multiple default comments, tartib se lagte hain
 }
 
 export type AccountStatus = "connected" | "needs_reconnect" | "error";
@@ -83,7 +84,8 @@ export interface Batch {
   gapSeconds: number;
   cta: CtaType;
   autoComment?: boolean; // first comment with m.me/WhatsApp links (default ON)
-  commentText?: string; // user ka apna comment text, sab posts par yehi
+  commentText?: string; // back-compat single text ("---" line = alag comment)
+  commentTexts?: string[]; // user ke comments (1+), sab posts par yehi tartib se
   scheduledFor: string | null;
   total: number;
   /** Idempotency key from the client: same key = same batch, never a duplicate queue. */
@@ -115,8 +117,12 @@ export interface PostVerification {
   // Auto first comment (m.me + WhatsApp links): the per-post message entry
   // that actually works via API, since the MESSAGE_PAGE button is rejected.
   commentRequested?: boolean;
-  commentId?: string | null; // Facebook comment ID when it posted
-  commentError?: string | null; // comment failure; post stays done
+  commentId?: string | null; // pehle kamyab comment ki Facebook ID (back-compat)
+  commentError?: string | null; // pehli comment failure; post stays done
+  commentIds?: (string | null)[]; // har comment ki ID, tartib se (null = fail)
+  commentErrors?: (string | null)[]; // har comment ki failure wajah (null = lag gaya)
+  commentsPosted?: number; // kitne comments lag gaye, maslan 2
+  commentsTotal?: number; // kul kitne comments thay, maslan 3
 }
 
 export interface Job {
@@ -132,7 +138,8 @@ export interface Job {
   cta: CtaType;
   whatsapp: string;
   autoComment?: boolean; // undefined = ON (jobs created before this feature)
-  commentText?: string; // khaali = default message; {whatsapp} {messenger} {page} {location} chalte hain
+  commentText?: string; // back-compat single text ("---" line = alag comment)
+  commentTexts?: string[]; // 1+ comments tartib se; khaali = default message
   runAfter: string; // ISO; queue will not run before this (schedule + gap spacing)
   status: JobStatus;
   attempts: number;

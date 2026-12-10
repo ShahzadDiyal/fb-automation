@@ -2,8 +2,13 @@
 // Facebook par comment ek line mein merge na ho.
 // Run: node scripts/test-comment.mjs
 import {
+  joinCommentTexts,
   normalizeCommentText,
+  normalizeCommentTexts,
   renderCommentText,
+  renderCommentTexts,
+  resolveCommentTexts,
+  splitCommentTexts,
 } from "../lib/comment.ts";
 
 let failures = 0;
@@ -68,6 +73,82 @@ check(
 check(
   "URL-encoded round-trip bilkul same text",
   new URLSearchParams(body.toString()).get("message") === userComment
+);
+
+
+// --- Multiple comments per post (1+) ---
+const multi = [
+  "Pehla comment\n\n🚚 FREE UK Delivery\n📲 {whatsapp}",
+  "Doosra comment {page}\n\n📍 {location}\n💬 {messenger}",
+  "Teesra comment\nline2\n\nline4",
+];
+const renderedMulti = renderCommentTexts(multi, {
+  pageId: "42",
+  pageName: "Royal Sofas UK",
+  locationName: "Leeds",
+  whatsapp: "+44 7529 661726",
+});
+check("3 comments tartib se", renderedMulti.length === 3);
+check(
+  "har comment ki line breaks + blank lines mehfooz, placeholders bhar gaye",
+  renderedMulti[0] ===
+    "Pehla comment\n\n🚚 FREE UK Delivery\n📲 https://wa.me/447529661726" &&
+    renderedMulti[1] ===
+      "Doosra comment Royal Sofas UK\n\n📍 Leeds\n💬 https://m.me/42" &&
+    renderedMulti[2] === "Teesra comment\nline2\n\nline4"
+);
+
+// Import/settings single text: akeli "---" wali line = agla comment.
+const fromSheet = splitCommentTexts(
+  "Comment ek\n\nline2\r\n---\r\nComment do\n---  \n\nComment teen\n\n"
+);
+check(
+  "--- separator se 3 comments, andar ki blank lines mehfooz",
+  JSON.stringify(fromSheet) ===
+    JSON.stringify(["Comment ek\n\nline2", "Comment do", "Comment teen"])
+);
+check(
+  "--- darmiyan mein text ke saath separator nahi (merge/split ghalat nahi)",
+  splitCommentTexts("price --- offer\nline2").length === 1
+);
+check(
+  "join -> split round-trip bilkul same",
+  JSON.stringify(splitCommentTexts(joinCommentTexts(multi))) ===
+    JSON.stringify(multi)
+);
+check(
+  "normalize array + andar --- dono chalte hain, khaali skip",
+  JSON.stringify(normalizeCommentTexts(["A\n---\nB", "", "  ", "C"])) ===
+    JSON.stringify(["A", "B", "C"])
+);
+check(
+  "resolve: per-post > batch > settings, pehla bhara hua jeet-ta hai",
+  JSON.stringify(resolveCommentTexts([], "", ["batch\ncomment"], "settings")) ===
+    JSON.stringify(["batch\ncomment"]) &&
+    JSON.stringify(resolveCommentTexts(undefined, "settings\n---\ndoosra")) ===
+      JSON.stringify(["settings", "doosra"])
+);
+check(
+  "khaali comments = built-in default ek comment",
+  renderCommentTexts([], { pageId: "7" }).length === 1 &&
+    renderCommentTexts("", { pageId: "7" })[0].includes("https://m.me/7")
+);
+check(
+  "max 10 comments cap",
+  normalizeCommentTexts(Array.from({ length: 15 }, (_, i) => `c${i}`)).length === 10
+);
+
+// Har comment URL-encoded body mein %0A ke saath, %0D kabhi nahi.
+check(
+  "har comment ka URL-encoded round-trip same, merge nahi",
+  renderedMulti.every((text) => {
+    const b = new URLSearchParams();
+    b.append("message", normalizeCommentText(text));
+    return (
+      new URLSearchParams(b.toString()).get("message") === text &&
+      !b.toString().includes("%0D")
+    );
+  })
 );
 
 console.log(failures ? `\n${failures} FAIL` : "\nALL PASS");

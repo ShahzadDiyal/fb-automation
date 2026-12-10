@@ -3,7 +3,7 @@ import { encryptionKeyIsDevOnly, encrypt, newId } from "@/lib/crypto";
 import { readStore, updateStore } from "@/lib/store";
 import type { CaptionTemplate, SavedLocation } from "@/lib/types";
 import { clampGapSeconds } from "@/lib/gap";
-import { normalizeCommentText } from "@/lib/comment";
+import { joinCommentTexts, resolveCommentTexts } from "@/lib/comment";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,13 @@ export async function GET() {
     timezone: settings.timezone,
     locations: settings.locations,
     templates: settings.templates,
-    defaultCommentText: settings.defaultCommentText ?? "",
+    defaultCommentText:
+      settings.defaultCommentText ??
+      joinCommentTexts(settings.defaultCommentTexts ?? []),
+    defaultCommentTexts: resolveCommentTexts(
+      settings.defaultCommentTexts,
+      settings.defaultCommentText
+    ),
     encryptionWarning: encryptionKeyIsDevOnly(),
     appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   });
@@ -34,7 +40,8 @@ export async function PUT(req: NextRequest) {
     timezone?: string;
     locations?: SavedLocation[];
     templates?: CaptionTemplate[];
-    defaultCommentText?: string; // blank = built-in default comment
+    defaultCommentText?: string; // blank = built-in default ("---" = alag comment)
+    defaultCommentTexts?: string[]; // multiple default comments, tartib se
   };
   await updateStore((store) => {
     const s = store.settings;
@@ -62,8 +69,13 @@ export async function PUT(req: NextRequest) {
           placeId: String(l.placeId ?? "").trim(),
         }));
     }
-    if (typeof body.defaultCommentText === "string") {
-      s.defaultCommentText = normalizeCommentText(body.defaultCommentText).slice(0, 2000);
+    if (Array.isArray(body.defaultCommentTexts) || typeof body.defaultCommentText === "string") {
+      // Line breaks mehfooz, comments merge nahi hote.
+      s.defaultCommentTexts = resolveCommentTexts(
+        body.defaultCommentTexts,
+        body.defaultCommentText
+      );
+      s.defaultCommentText = joinCommentTexts(s.defaultCommentTexts);
     }
     if (Array.isArray(body.templates)) {
       s.templates = body.templates

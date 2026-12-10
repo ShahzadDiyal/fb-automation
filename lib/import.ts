@@ -3,7 +3,7 @@ import JSZip from "jszip";
 import path from "path";
 import { LOCATION_DIRECTORY, normalizeLocationName } from "./locations";
 import { imageMimeForName } from "./media";
-import { normalizeCommentText } from "./comment";
+import { joinCommentTexts, normalizeCommentText, splitCommentTexts } from "./comment";
 import type { CtaType, FbAccount, FbPage, MediaItem, SavedLocation } from "./types";
 
 /**
@@ -38,7 +38,8 @@ export interface ExpandedPost {
   cta: CtaType;
   whatsapp: string;
   autoComment: boolean;
-  commentText: string; // khaali = Settings/default comment
+  commentText: string; // back-compat joined text ("---" = alag comment)
+  commentTexts: string[]; // 1+ comments; khaali = Settings/default
   runAfter: string; // ISO
   sourceRow: number;
 }
@@ -367,8 +368,10 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
   // aati hain (post ke andar alag, pehli se mukhtalif).
   const poolCursor = new Map<string, number>();
   let validRows = 0;
-  // comment_text: pehli row mein likha ho to sab posts par yehi comment;
+  // comment_text: pehli row mein likha ho to sab posts par yehi comments;
   // kisi row mein apna likha ho to us row ki posts par wohi override.
+  // Ek cell mein multiple comments: darmiyan mein akeli "---" wali line.
+  // Har comment ki line breaks mehfooz, merge kabhi nahi.
   const sheetCommentText =
     rows
       .map((r) => normalizeCommentText(r.fields.comment_text ?? "").trim())
@@ -474,7 +477,10 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
     if (["no", "off", "false", "0", "nahi"].includes(autoCommentRaw)) autoComment = false;
     else if (autoCommentRaw && !["yes", "on", "true", "1", "haan"].includes(autoCommentRaw))
       warn(`auto_comment "${f.auto_comment}" samajh nahi aaya, yes samajh liya gaya hai. Sirf yes ya no likhein.`);
-    const commentText = normalizeCommentText(f.comment_text ?? "").trim() || sheetCommentText;
+    const commentTexts = splitCommentTexts(
+      normalizeCommentText(f.comment_text ?? "").trim() || sheetCommentText
+    );
+    const commentText = joinCommentTexts(commentTexts);
     const phone = (f.phone ?? "").trim() || page?.defaults.whatsapp || "";
     if ((cta === "whatsapp" || cta === "call") && phone.replace(/\D/g, "").length < 7)
       warn(`cta ${cta} hai lekin phone number nahi diya, button shayad na lage. phone column mein number likhein.`);
@@ -612,6 +618,7 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
         whatsapp: phone,
         autoComment,
         commentText,
+        commentTexts,
         runAfter: new Date(slot).toISOString(),
         sourceRow: row.__row,
       });

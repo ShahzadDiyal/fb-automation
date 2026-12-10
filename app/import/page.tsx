@@ -22,7 +22,7 @@ const COLUMNS: [string, string][] = [
   ["place_id", "Numeric Place ID (khaali = saved)"],
   ["cta", "none / message / whatsapp / call"],
   ["auto_comment", "yes / no"],
-  ["comment_text", "Comment text {whatsapp} {messenger} {page} {location}"],
+  ["comment_text", "Comment text, multiple ke liye darmiyan mein --- wali line {whatsapp} {messenger} {page} {location}"],
   ["phone", "Call / WhatsApp number"],
   ["gap_seconds", "Gap seconds mein, maslan 20"],
   ["page_id", "Page ID (optional)"],
@@ -83,6 +83,7 @@ export default function ImportPage() {
             cta: p.cta,
             autoComment: p.autoComment,
             commentText: p.commentText,
+            commentTexts: p.commentTexts,
             runAfter: p.runAfter,
           })),
           // Batch-level gap is only the retry spacing fallback; each post
@@ -265,7 +266,7 @@ export default function ImportPage() {
                           {p.imageIds.length}
                         </td>
                         <td className="py-2 pr-3">{p.cta}</td>
-                        <td className="py-2 pr-3">{p.autoComment ? "yes" : "no"}</td>
+                        <td className="py-2 pr-3">{p.autoComment ? `yes (${p.commentTexts?.length || 1})` : "no"}</td>
                         <td className="max-w-md py-2">
                           <span className="line-clamp-2 whitespace-pre-line">{p.caption}</span>
                         </td>

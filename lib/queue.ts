@@ -3,13 +3,13 @@ import { decrypt } from "./crypto";
 import { failureReasonRomanUrdu, retryOneJobInStore } from "./retry";
 import {
   GraphError,
-  messageCommentText,
   postFirstComment,
   publishJob,
   resolvePlace,
   verifyPost,
 } from "./graph";
 import { findDirectoryPlace } from "./locations";
+import { renderCommentTexts } from "./comment";
 import {
   applyLocationPauseInStore,
   continueLocationPauseInStore,
@@ -222,25 +222,30 @@ async function runJob(jobId: string) {
     // and the Page action button does not show on feed posts.
     // Default ON; failure is a warning only, the post stays done.
     const commentRequested = claimed.autoComment !== false;
-    let commentId: string | null = null;
-    let commentError: string | null = null;
-    if (commentRequested) {
+    // 1+ comments tartib se: har comment alag post hota hai, ek fail
+    // ho jaye to baqi phir bhi try hote hain, post done hi rehti hai.
+    const commentTexts = commentRequested
+      ? renderCommentTexts(claimed.commentTexts ?? claimed.commentText, {
+          pageId: claimed.pageId,
+          whatsapp: claimed.whatsapp,
+          pageName: claimed.pageName,
+          locationName: claimed.locationName,
+        })
+      : [];
+    const commentIds: (string | null)[] = [];
+    const commentErrors: (string | null)[] = [];
+    for (const text of commentTexts) {
       try {
-        commentId = await postFirstComment(
-          result.postId,
-          pageToken,
-          messageCommentText(
-            claimed.pageId,
-            claimed.whatsapp,
-            claimed.commentText,
-            claimed.pageName,
-            claimed.locationName
-          )
-        );
+        commentIds.push(await postFirstComment(result.postId, pageToken, text));
+        commentErrors.push(null);
       } catch (e) {
-        commentError = e instanceof Error ? e.message : String(e);
+        commentIds.push(null);
+        commentErrors.push(e instanceof Error ? e.message : String(e));
       }
     }
+    const commentsPosted = commentIds.filter(Boolean).length;
+    const commentId = commentIds.find(Boolean) ?? null;
+    const commentError = commentErrors.find(Boolean) ?? null;
 
     // Read the post back: prove location tag + button attached. A readback
     // failure never fails the post; it is stored and shown as a warning.
@@ -252,6 +257,10 @@ async function runJob(jobId: string) {
       commentRequested,
       commentId,
       commentError,
+      commentIds,
+      commentErrors,
+      commentsPosted,
+      commentsTotal: commentTexts.length,
     };
     try {
       const checked = await verifyPost(result.postId, pageToken);
@@ -262,10 +271,15 @@ async function runJob(jobId: string) {
     }
     const warnings = [resolveWarning, result.warning].filter(Boolean) as string[];
     if (commentRequested && commentError) {
+      const failedAt = commentErrors
+        .map((err, i) => (err ? i + 1 : 0))
+        .filter(Boolean)
+        .join(", ");
       warnings.push(
-        "Post publish ho gayi, lekin message comment nahi laga " +
-          `(${commentError}). Meta app mein pages_manage_engagement Add karke ` +
-          "ID Reconnect karein, phir agli posts par comment lag jayega."
+        `Post publish ho gayi, lekin comment ${failedAt} nahi laga ` +
+          `(${commentsPosted}/${commentTexts.length} comments lag gaye; ${commentError}). ` +
+          "Meta app mein pages_manage_engagement Add karke " +
+          "ID Reconnect karein, phir agli posts par comments lag jayenge."
       );
     }
     if (verification.error) {
@@ -293,7 +307,7 @@ async function runJob(jobId: string) {
       ? "verify failed"
       : `Location: ${verification.locationAttached ?? "none"} · Button: ${verification.ctaAttached ?? "none"}` +
         (commentRequested
-          ? ` · Comment: ${commentId ? "lag gaya" : "nahi laga"}`
+          ? ` · Comments: ${commentsPosted}/${commentTexts.length} lag gaye`
           : " · Comment: off");
 
     await updateStore((s) => {

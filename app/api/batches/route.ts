@@ -4,7 +4,7 @@ import { ensureWorker } from "@/lib/queue";
 import { addLog, readStore, updateStore } from "@/lib/store";
 import type { CtaType, Job } from "@/lib/types";
 import { clampGapSeconds, formatGap } from "@/lib/gap";
-import { normalizeCommentText } from "@/lib/comment";
+import { joinCommentTexts, resolveCommentTexts } from "@/lib/comment";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,8 @@ interface IncomingPost {
   /** Optional per-post overrides (bulk import). Fall back to batch values. */
   cta?: CtaType;
   autoComment?: boolean; // per-post override (import auto_comment column)
-  commentText?: string; // per-post override (import comment_text column)
+  commentText?: string; // per-post override ("---" line = alag comment)
+  commentTexts?: string[]; // per-post multiple comments (import)
   runAfter?: string; // ISO; exact slot computed by the import preview
 }
 
@@ -48,7 +49,8 @@ export async function POST(req: NextRequest) {
     gapMinutes?: number; // legacy clients
     cta?: CtaType;
     autoComment?: boolean; // default ON
-    commentText?: string; // user ka comment text, sab posts par yehi
+    commentText?: string; // back-compat single text ("---" = alag comment)
+    commentTexts?: string[]; // user ke comments (1+), sab posts par yehi
     scheduledFor?: string | null;
     clientRequestId?: string; // idempotency: double-click/retry = same batch
   };
@@ -159,15 +161,21 @@ export async function POST(req: NextRequest) {
       cta: post.cta ?? cta,
       whatsapp: post.whatsapp ?? page.defaults.whatsapp ?? "",
       autoComment: post.autoComment ?? body.autoComment ?? true,
-      // Per-post (import) > batch (Create Batch field) > Settings default.
+      // Per-post (import) > batch (Create Batch fields) > Settings default.
       // Khaali reh jaye to publish par built-in default message lagega.
-      // Line breaks mehfooz: sirf \r\n -> \n, andar ki lines nahi chhedni.
-      commentText: normalizeCommentText(
-        post.commentText ??
-          body.commentText ??
-          store.settings.defaultCommentText ??
-          ""
-      ).slice(0, 2000),
+      // Line breaks mehfooz: sirf \r\n -> \n, andar ki lines nahi chhedni,
+      // comments merge kabhi nahi hote. "---" wali line = agla comment.
+      ...(() => {
+        const commentTexts = resolveCommentTexts(
+          post.commentTexts,
+          post.commentText,
+          body.commentTexts,
+          body.commentText,
+          store.settings.defaultCommentTexts,
+          store.settings.defaultCommentText
+        );
+        return { commentTexts, commentText: joinCommentTexts(commentTexts) };
+      })(),
       runAfter,
       status: "pending",
       attempts: 0,
@@ -194,7 +202,10 @@ export async function POST(req: NextRequest) {
       gapSeconds,
       cta,
       autoComment: body.autoComment ?? true,
-      commentText: normalizeCommentText(body.commentText ?? "").slice(0, 2000),
+      commentTexts: resolveCommentTexts(body.commentTexts, body.commentText),
+      commentText: joinCommentTexts(
+        resolveCommentTexts(body.commentTexts, body.commentText)
+      ),
       scheduledFor: body.scheduledFor ?? null,
       total: jobs.length,
       clientRequestId,

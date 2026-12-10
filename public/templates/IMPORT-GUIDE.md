@@ -54,7 +54,7 @@ ko yehi naam dene hain, aur ZIP bana kar upload karna hai.
 | `place_id` | Location **tag** ke liye numeric Facebook Place ID. Khaali chhoda to Settings mein saved location / Page default ki Place ID lagegi. ID dhoondne ke liye software mein Settings → Saved locations mein **Search Place ID** use karein |
 | `cta` | `none` rakhein. Get Messages/WhatsApp/Call button API se post par nahi lagta |
 | `auto_comment` | `yes` ya khaali = har post par pehla comment m.me + WhatsApp link ke saath khud lagega. `no` = comment nahi lagega |
-| `comment_text` | Apna comment text. Pehli row mein likh dein to sab posts par yehi comment hoga; kisi row mein alag likha ho to us post par wohi lagega. Khaali = Settings/default comment. `{whatsapp}` `{messenger}` `{page}` `{location}` placeholders chalte hain |
+| `comment_text` | Apna comment text. Pehli row mein likh dein to sab posts par yehi comments honge; kisi row mein alag likha ho to us post par wohi lagenge. Khaali = Settings/default comments. **Multiple comments:** ek hi cell mein har comment ke darmiyan akeli `---` wali line likhein, har comment alag post hoga tartib se. Har comment ki line breaks/blank lines waisi hi rahengi, merge nahi hongi. `{whatsapp}` `{messenger}` `{page}` `{location}` placeholders har comment mein chalte hain |
 | `phone` | Call / WhatsApp number, maslan `+44 7529 661726` |
 | `gap_seconds` | Ek Page ki posts ke darmiyan gap **seconds** mein. `20` matlab 20 second, `60` matlab 1 minute |
 

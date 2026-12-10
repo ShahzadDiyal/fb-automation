@@ -10,7 +10,7 @@ import GapSelector from "@/components/GapSelector";
 import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
 import { formatGap } from "@/lib/gap";
 import { parseDescriptions } from "@/lib/descriptions";
-import { DEFAULT_COMMENT_TEXT } from "@/lib/comment";
+import { DEFAULT_COMMENT_TEXT, MAX_COMMENTS_PER_POST, splitCommentTexts } from "@/lib/comment";
 import { buildBatchPreview } from "@/lib/batch-preview";
 
 interface PageRow {
@@ -23,6 +23,7 @@ interface SettingsData {
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
   defaultCommentText?: string;
+  defaultCommentTexts?: string[];
 }
 interface PreviewPost {
   key: string;
@@ -61,9 +62,10 @@ export default function BatchPage() {
   // Auto first comment with m.me/WhatsApp links: the per-post message
   // entry that works via API. Default ON.
   const [autoComment, setAutoComment] = useState(true);
-  // User ka apna comment text: sab posts par yehi comment hoga.
-  // Settings default se prefill, khaali = built-in default message.
-  const [commentText, setCommentText] = useState(DEFAULT_COMMENT_TEXT);
+  // User ke comments (1+): sab posts par yehi, tartib se, har comment
+  // alag lagta hai. Settings default se prefill, khaali = built-in default.
+  // Line breaks jaisay likhe hain waisay hi jate hain, merge kabhi nahi.
+  const [commentTexts, setCommentTexts] = useState<string[]>([DEFAULT_COMMENT_TEXT]);
   // Main batch location: type a name, pick from live Facebook suggestions.
   const [batchLocation, setBatchLocation] = useState<LocationValue>({ name: "", placeId: "" });
   // "Sab posts par yehi location lagao": one location for the whole batch.
@@ -95,7 +97,10 @@ export default function BatchPage() {
         setMedia(m.media);
         setSettings(s);
         setGapSeconds(s.defaultGapSeconds);
-        if (s.defaultCommentText?.trim()) setCommentText(s.defaultCommentText);
+        const savedComments = s.defaultCommentTexts?.length
+          ? s.defaultCommentTexts
+          : splitCommentTexts(s.defaultCommentText);
+        if (savedComments.length) setCommentTexts(savedComments);
         setSelectedPages(new Set(p.pages.filter((x) => x.enabled).map((x) => x.id)));
         if (s.templates[0]) setTemplate(s.templates[0].body);
       })
@@ -359,7 +364,9 @@ export default function BatchPage() {
           clientRequestId: clientRequestIdRef.current || undefined,
           cta,
           autoComment,
-          commentText: commentText.trim(),
+          // Jaisa likha hai waisa hi bhejein: andar ki line breaks /
+          // blank lines mehfooz, server sirf kinare trim karta hai.
+          commentTexts,
           scheduledFor:
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
         }),
@@ -455,18 +462,51 @@ export default function BatchPage() {
                 <span className="font-medium">Har post par message comment lagao</span>
               </span>
             </label>
-            <div className="mt-2">
+            <div className="mt-2 space-y-2">
               <label className={labelCls}>
-                Comment text
+                Comments ({commentTexts.length}) — har comment alag lagega
               </label>
-              <textarea
-                className={`${inputCls} min-h-24`}
-                value={commentText}
-                disabled={!autoComment}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder={DEFAULT_COMMENT_TEXT}
-              />
-              <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"}</p>
+              {commentTexts.map((text, i) => (
+                <div key={i} className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500">
+                      Comment {i + 1}
+                    </span>
+                    {commentTexts.length > 1 && (
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-red-600 hover:underline"
+                        disabled={!autoComment}
+                        onClick={() =>
+                          setCommentTexts((prev) => prev.filter((_, j) => j !== i))
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    className={`${inputCls} min-h-24`}
+                    value={text}
+                    disabled={!autoComment}
+                    onChange={(e) =>
+                      setCommentTexts((prev) =>
+                        prev.map((t, j) => (j === i ? e.target.value : t))
+                      )
+                    }
+                    placeholder={DEFAULT_COMMENT_TEXT}
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                className={`${btnGhost} !py-1 text-xs`}
+                disabled={!autoComment || commentTexts.length >= MAX_COMMENTS_PER_POST}
+                onClick={() => setCommentTexts((prev) => [...prev, ""])}
+              >
+                + Comment add karein
+              </button>
+              <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"} · line breaks waisay hi rahenge, merge nahi honge</p>
             </div>
           </div>
           <GapSelector

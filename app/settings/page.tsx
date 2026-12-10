@@ -8,7 +8,7 @@ import {
 import GapSelector from "@/components/GapSelector";
 import PlaceSearch from "@/components/PlaceSearch";
 import LocationAutocomplete from "@/components/LocationAutocomplete";
-import { DEFAULT_COMMENT_TEXT } from "@/lib/comment";
+import { DEFAULT_COMMENT_TEXT, MAX_COMMENTS_PER_POST, splitCommentTexts } from "@/lib/comment";
 
 interface SettingsData {
   appId: string;
@@ -20,6 +20,7 @@ interface SettingsData {
   locations: { id: string; name: string; placeId: string }[];
   templates: { id: string; name: string; body: string }[];
   defaultCommentText?: string;
+  defaultCommentTexts?: string[];
   encryptionWarning: boolean;
   appUrl: string;
 }
@@ -34,7 +35,7 @@ function SettingsInner() {
   const [timezone, setTimezone] = useState("Asia/Karachi");
   const [locations, setLocations] = useState<SettingsData["locations"]>([]);
   const [templates, setTemplates] = useState<SettingsData["templates"]>([]);
-  const [defaultCommentText, setDefaultCommentText] = useState("");
+  const [defaultCommentTexts, setDefaultCommentTexts] = useState<string[]>([""]);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -48,7 +49,13 @@ function SettingsInner() {
         setTimezone(s.timezone);
         setLocations(s.locations);
         setTemplates(s.templates);
-        setDefaultCommentText(s.defaultCommentText ?? "");
+        setDefaultCommentTexts(
+          s.defaultCommentTexts?.length
+            ? s.defaultCommentTexts
+            : splitCommentTexts(s.defaultCommentText).length
+              ? splitCommentTexts(s.defaultCommentText)
+              : [""]
+        );
       })
       .catch((e) => setNotice(e instanceof Error ? e.message : "Failed to load settings"));
   }, []);
@@ -67,7 +74,7 @@ function SettingsInner() {
           timezone,
           locations,
           templates,
-          defaultCommentText,
+          defaultCommentTexts,
         }),
       });
       setAppSecret("");
@@ -75,7 +82,9 @@ function SettingsInner() {
       setData(fresh);
       setLocations(fresh.locations);
       setTemplates(fresh.templates);
-      setDefaultCommentText(fresh.defaultCommentText ?? "");
+      setDefaultCommentTexts(
+        fresh.defaultCommentTexts?.length ? fresh.defaultCommentTexts : [""]
+      );
       setNotice("Settings saved. App Secret is stored encrypted on the server only.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Save failed");
@@ -143,17 +152,49 @@ function SettingsInner() {
             value={gap}
             onChange={setGap}
           />
-          <div className="md:col-span-2">
+          <div className="space-y-2 md:col-span-2">
             <label className={labelCls}>
-              Default comment text
+              Default comments ({defaultCommentTexts.length}) — har comment alag lagega
             </label>
-            <textarea
-              className={`${inputCls} min-h-24`}
-              value={defaultCommentText}
-              onChange={(e) => setDefaultCommentText(e.target.value)}
-              placeholder={DEFAULT_COMMENT_TEXT}
-            />
-            <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"}</p>
+            {defaultCommentTexts.map((text, i) => (
+              <div key={i} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">
+                    Comment {i + 1}
+                  </span>
+                  {defaultCommentTexts.length > 1 && (
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-red-600 hover:underline"
+                      onClick={() =>
+                        setDefaultCommentTexts((prev) => prev.filter((_, j) => j !== i))
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  className={`${inputCls} min-h-24`}
+                  value={text}
+                  onChange={(e) =>
+                    setDefaultCommentTexts((prev) =>
+                      prev.map((t, j) => (j === i ? e.target.value : t))
+                    )
+                  }
+                  placeholder={DEFAULT_COMMENT_TEXT}
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className={`${btnGhost} !py-1 text-xs`}
+              disabled={defaultCommentTexts.length >= MAX_COMMENTS_PER_POST}
+              onClick={() => setDefaultCommentTexts((prev) => [...prev, ""])}
+            >
+              + Comment add karein
+            </button>
+            <p className="mt-1 text-xs text-slate-500">{"{whatsapp}"} {"{messenger}"} {"{page}"} {"{location}"} · line breaks waisay hi rahenge, merge nahi honge</p>
           </div>
           <div>
             <label className={labelCls}>Timezone</label>

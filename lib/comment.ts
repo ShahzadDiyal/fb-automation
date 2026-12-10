@@ -64,3 +64,77 @@ export function renderCommentText(
     .replaceAll("{page}", ctx.pageName ?? "")
     .replaceAll("{location}", ctx.locationName ?? "");
 }
+
+/** Ek post par zyada se zyada kitne comments (spam/rate-limit hifazat). */
+export const MAX_COMMENTS_PER_POST = 10;
+/** Har ek comment ki zyada se zyada lambai. */
+export const MAX_COMMENT_CHARS = 2000;
+/** Import/settings single-text mein comments alag karne wali line. */
+export const COMMENT_SEPARATOR = "---";
+
+/**
+ * Single text ko multiple comments mein baantein: sirf woh line separator
+ * hai jis par akeli "---" ho. Har comment ke andar ki line breaks aur
+ * blank lines bilkul mehfooz rehti hain — merge kabhi nahi hotin.
+ * Sirf har comment ke shuru/aakhir ki khaali jagah trim hoti hai.
+ */
+export function splitCommentTexts(
+  text: string | null | undefined
+): string[] {
+  if (!text) return [];
+  return normalizeCommentText(text)
+    .split(/^[ \t]*---[ \t]*$/m)
+    .map((part) => part.trim().slice(0, MAX_COMMENT_CHARS))
+    .filter(Boolean)
+    .slice(0, MAX_COMMENTS_PER_POST);
+}
+
+/**
+ * String ya string[] dono ko saaf comment list banayein. Array ke har
+ * item ke andar bhi "---" separator chal sakta hai (import/settings se
+ * aaya hua single text bhi isi raaste se guzarta hai).
+ */
+export function normalizeCommentTexts(
+  input: string | string[] | null | undefined
+): string[] {
+  if (!input) return [];
+  const parts = Array.isArray(input) ? input : [input];
+  const out: string[] = [];
+  for (const part of parts) {
+    if (typeof part !== "string") continue;
+    out.push(...splitCommentTexts(part));
+    if (out.length >= MAX_COMMENTS_PER_POST) break;
+  }
+  return out.slice(0, MAX_COMMENTS_PER_POST);
+}
+
+/** Pehla candidate jis mein asal comment ho, wohi list use hogi. */
+export function resolveCommentTexts(
+  ...candidates: (string | string[] | null | undefined)[]
+): string[] {
+  for (const candidate of candidates) {
+    const texts = normalizeCommentTexts(candidate);
+    if (texts.length) return texts;
+  }
+  return [];
+}
+
+/** Back-compat single-text roop (purana commentText field). */
+export function joinCommentTexts(texts: string[]): string {
+  return normalizeCommentTexts(texts).join(`\n${COMMENT_SEPARATOR}\n`);
+}
+
+/**
+ * Saare comments publish ke liye tayyar karein, tartib wohi jo user ne
+ * di. Koi comment na ho to built-in default ek comment lagega.
+ * Har comment mein placeholders alag se bharte hain aur line breaks
+ * har haal mein mehfooz rehte hain.
+ */
+export function renderCommentTexts(
+  templates: string | string[] | null | undefined,
+  ctx: CommentContext
+): string[] {
+  const texts = normalizeCommentTexts(templates);
+  if (!texts.length) return [renderCommentText("", ctx)];
+  return texts.map((text) => renderCommentText(text, ctx));
+}

@@ -6,6 +6,9 @@ export interface VerificationRow {
   commentRequested?: boolean;
   commentId?: string | null;
   commentError?: string | null;
+  commentIds?: (string | null)[];
+  commentsPosted?: number;
+  commentsTotal?: number;
 }
 
 const CTA_LABEL: Record<string, string> = {
@@ -26,13 +29,23 @@ export default function JobVerification({
   verification?: VerificationRow | null;
 }) {
   if (!verification) return null;
+  const total =
+    verification.commentsTotal ?? verification.commentIds?.length ?? 1;
+  const posted =
+    verification.commentsPosted ??
+    verification.commentIds?.filter(Boolean).length ??
+    (verification.commentId ? 1 : 0);
   const comment = verification.commentRequested ? (
     <>
-      {" "}· Message comment:{" "}
-      {verification.commentId ? (
-        <span className="font-medium text-emerald-700">lag gaya ✓</span>
+      {" "}· Message comments:{" "}
+      {posted === total ? (
+        <span className="font-medium text-emerald-700">
+          {posted}/{total} lag gaye ✓
+        </span>
       ) : (
-        <span className="text-amber-700">nahi laga ✗</span>
+        <span className="text-amber-700">
+          {posted}/{total} lag gaye ✗
+        </span>
       )}
     </>
   ) : null;
