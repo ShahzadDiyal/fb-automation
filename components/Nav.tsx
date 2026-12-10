@@ -155,8 +155,14 @@ function StatusPill({ dark = false }: { dark?: boolean }) {
   );
 }
 
+/** Public legal pages: no admin chrome, no login — Meta fetches these. */
+const PUBLIC_PATHS = ["/privacy-policy", "/data-deletion"];
+
 export default function Nav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
+  if (PUBLIC_PATHS.includes(pathname)) {
+    return <>{children}</>;
+  }
   const current = ALL_LINKS.find((l) => isActive(pathname, l.href)) ?? ALL_LINKS[0];
 
   return (
