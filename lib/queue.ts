@@ -264,7 +264,11 @@ async function runJob(jobId: string) {
         `Post publish ho gayi, lekin Facebook se location/button verify nahi ho saka: ${verification.error}`
       );
     } else {
-      if (claimed.placeId.trim() && !verification.locationAttached) {
+      if (
+        claimed.placeId.trim() &&
+        !verification.locationAttached &&
+        !result.warning?.includes("Location tag nahi laga")
+      ) {
         warnings.push(
           "Location tag post par verify nahi hua. Settings mein is location ki sahi Place ID haath se likh kar save karein, phir 1 post test karein."
         );

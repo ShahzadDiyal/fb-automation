@@ -159,7 +159,9 @@ export const LOCATION_DIRECTORY: DirectoryLocation[] = [
   { name: "Crystal Palace", placeId: "423275189828561", city: LONDON },
   { name: "Eltham", placeId: "1222337048620034", city: LONDON },
   { name: "Plumstead", placeId: "745196933377257", city: LONDON },
-  { name: "Abbey Wood", placeId: "1189579108591446", city: LONDON },
+  // Abbey Wood ka purana ID tagging par invalid tha (#100 valid place
+  // tag ID, 2026-12-10 live fail) — name-only rakha hai, guess nahi kiya.
+  { name: "Abbey Wood", placeId: "", city: LONDON },
   { name: "Plaistow North", placeId: "1182782532577441", city: LONDON },
   { name: "Thamesmead East", placeId: "377812891164097", city: LONDON },
   // ---- More UK main cities (verified 2026-12-07) ----

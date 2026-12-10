@@ -8,6 +8,10 @@ import {
   normalizeCommentText,
   renderCommentText,
 } from "./comment";
+import {
+  runWithPublishFallbacks,
+  type PublishAttemptFlags,
+} from "./publish-fallback";
 
 export { DEFAULT_WHATSAPP_DIGITS };
 
@@ -403,45 +407,28 @@ export async function publishJob(
   const base = `https://graph.facebook.com/${graphVersion}`;
   const place = job.placeId.trim();
   const cta = ctaPayload(job.cta, job.whatsapp);
-  let warning: string | null = null;
 
-  const withCtaFallback = async (
-    attempt: (includeCta: boolean) => Promise<string>
-  ): Promise<string> => {
-    if (!cta) return attempt(false);
-    try {
-      return await attempt(true);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      // The CTA button is the usual culprit when Graph rejects an otherwise
-      // postable job: error #10/#200 (permission), "does not have
-      // permission", or anything naming call_to_action. Retry once without
-      // the button so the post still goes out; if that also fails, the real
-      // error surfaces. Other errors (token, rate limit, ...) fail as-is.
-      const code = e instanceof GraphError ? e.code : null;
-      const ctaRejected =
-        code === 10 ||
-        code === 200 ||
-        /call_to_action|does not have permission|permission for this action/i.test(msg);
-      if (ctaRejected) {
-        warning =
-          "Send message button Facebook API se post par nahi lagta, is liye post button ke baghair publish ho gayi. " +
-          "Har Page par ek dafa Send message action button on kar dein, phir har post mein select nahi karna pare ga. " +
-          `Facebook error: ${msg}`;
-        return attempt(false);
-      }
-      throw e;
-    }
-  };
+  // Place tag invalid (#100) ya CTA reject (#10/#200) ho to wohi cheez
+  // hata kar dobara koshish hoti hai — post location/button ki wajah se
+  // fail nahi hoti, warning History mein jaati hai.
+  const withFallbacks = (
+    attempt: (flags: PublishAttemptFlags) => Promise<string>
+  ) =>
+    runWithPublishFallbacks(
+      attempt,
+      { hasCta: Boolean(cta), hasPlace: Boolean(place) },
+      (e) => (e instanceof GraphError ? e.code : null)
+    );
 
   let postId: string;
+  let warnings: string[] = [];
 
   if (mediaItems.length === 0) {
-    postId = await withCtaFallback(async (includeCta) => {
+    ({ postId, warnings } = await withFallbacks(async ({ includeCta, includePlace }) => {
       const form = new FormData();
       form.append("message", job.caption);
       form.append("access_token", pageToken);
-      if (place) form.append("place", place);
+      if (includePlace && place) form.append("place", place);
       if (includeCta && cta) form.append("call_to_action", cta);
       if (opts.scheduledPublishTime) {
         form.append("published", "false");
@@ -452,13 +439,13 @@ export async function publishJob(
         body: form,
       });
       return String(json.id);
-    });
+    }));
   } else if (mediaItems.length === 1 && !cta) {
-    postId = await withCtaFallback(async (includeCta) => {
+    ({ postId, warnings } = await withFallbacks(async ({ includeCta, includePlace }) => {
       const form = imageFormData(mediaItems[0]);
       form.append("caption", job.caption);
       form.append("access_token", pageToken);
-      if (place) form.append("place", place);
+      if (includePlace && place) form.append("place", place);
       if (includeCta && cta) form.append("call_to_action", cta);
       if (opts.scheduledPublishTime) {
         form.append("published", "false");
@@ -469,9 +456,9 @@ export async function publishJob(
         body: form,
       });
       return String(json.post_id ?? json.id);
-    });
+    }));
   } else {
-    // Upload unpublished first so a CTA retry does not re-upload images.
+    // Upload unpublished first so a fallback retry does not re-upload images.
     const photoIds: string[] = [];
     for (const media of mediaItems) {
       const form = imageFormData(media);
@@ -484,14 +471,14 @@ export async function publishJob(
       });
       photoIds.push(String(json.id));
     }
-    postId = await withCtaFallback(async (includeCta) => {
+    ({ postId, warnings } = await withFallbacks(async ({ includeCta, includePlace }) => {
       const form = new FormData();
       form.append("message", job.caption);
       form.append("access_token", pageToken);
       photoIds.forEach((id, i) =>
         form.append(`attached_media[${i}]`, JSON.stringify({ media_fbid: id }))
       );
-      if (place) form.append("place", place);
+      if (includePlace && place) form.append("place", place);
       if (includeCta && cta) form.append("call_to_action", cta);
       if (opts.scheduledPublishTime) {
         form.append("published", "false");
@@ -502,9 +489,10 @@ export async function publishJob(
         body: form,
       });
       return String(json.id);
-    });
+    }));
   }
 
+  const warning = warnings.length ? warnings.join(" ") : null;
   return { postId, warning };
 }
 
