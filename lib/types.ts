@@ -88,6 +88,16 @@ export interface Batch {
   total: number;
   /** Idempotency key from the client: same key = same batch, never a duplicate queue. */
   clientRequestId?: string;
+  /** Location error par auto-pause ki tafseel; Continue dabane tak batch paused. */
+  locationPause?: {
+    locationName: string;
+    locationKey: string;
+    warning: string;
+    jobId: string;
+    pausedAt: string;
+  } | null;
+  /** Jin locations par user Continue kar chuka hai; is batch mein dobara pause nahi. */
+  acknowledgedLocations?: string[];
 }
 
 export type JobStatus =

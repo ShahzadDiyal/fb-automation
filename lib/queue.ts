@@ -10,6 +10,12 @@ import {
   verifyPost,
 } from "./graph";
 import { findDirectoryPlace } from "./locations";
+import {
+  applyLocationPauseInStore,
+  continueLocationPauseInStore,
+  extractLocationWarning,
+  isBatchLocationPaused,
+} from "./location-pause";
 import { addLog, readStore, updateStore } from "./store";
 import type { BatchStatus, Job, Store } from "./types";
 
@@ -92,6 +98,8 @@ async function tick() {
       .filter(
         (j) =>
           j.status === "pending" &&
+          // Location-error pause: Continue dabane tak koi nayi post claim nahi.
+          !isBatchLocationPaused(store, j.batchId) &&
           (armedBatches.has(j.batchId) || j.retryArmed) &&
           new Date(j.runAfter).getTime() <= now &&
           !runningPages.has(j.pageId)
@@ -121,6 +129,7 @@ async function runJob(jobId: string) {
   const claimed = await updateStore((store) => {
     const job = store.jobs.find((j) => j.id === jobId);
     if (!job || job.status !== "pending") return null;
+    if (isBatchLocationPaused(store, job.batchId)) return null;
     job.status = "running";
     job.attempts += 1;
     job.claimedAt = new Date().toISOString();
@@ -308,6 +317,21 @@ async function runJob(jobId: string) {
         `Posted to ${job.pageName}: ${job.fbPostUrl} (${verifyLine})${finalWarning ? ` — ${finalWarning}` : ""}`,
         { batchId: job.batchId, jobId: job.id }
       );
+      // Pehli location warning par batch pause: post baghair location
+      // publish ho chuki hai, baqi posts user ke Continue tak rukengi.
+      const locationWarning = extractLocationWarning(warnings);
+      if (locationWarning && claimed.locationName.trim()) {
+        const pause = applyLocationPauseInStore(s, {
+          batchId: job.batchId,
+          jobId: job.id,
+          locationName: claimed.locationName,
+          placeId: claimed.placeId,
+          warning: locationWarning,
+        });
+        if (pause.paused) {
+          addLog(s, "warn", pause.reason, { batchId: job.batchId, jobId: job.id });
+        }
+      }
       recomputeBatchStatus(s, job.batchId);
     });
   } catch (e) {
@@ -476,7 +500,11 @@ export async function setBatchStatus(
     const batch = store.batches.find((b) => b.id === batchId);
     if (!batch) return null;
     if (action === "pause") batch.status = "paused";
-    if (action === "run" || action === "resume") armBatch(store, batchId);
+    if (action === "run" || action === "resume") {
+      // Location pause par Resume dabana bhi Continue hi hai.
+      if (batch.locationPause) continueLocationPauseInStore(store, batchId);
+      armBatch(store, batchId);
+    }
     if (action === "cancel") {
       batch.status = "cancelled";
       for (const job of store.jobs) {
@@ -495,6 +523,22 @@ export async function setBatchStatus(
       { batchId }
     );
     return batch.status;
+  });
+}
+
+/**
+ * Location-error pause par "Continue karein": location acknowledged,
+ * batch dobara arm ho kar baqi posts chalti hain. Us location par
+ * is batch mein dobara pause nahi hoga.
+ */
+export async function continueAfterLocationPause(batchId: string) {
+  return updateStore((store) => {
+    const result = continueLocationPauseInStore(store, batchId);
+    if (result.reason.includes("Continue ho gaya")) {
+      armBatch(store, batchId);
+      addLog(store, "info", result.reason, { batchId });
+    }
+    return result;
   });
 }
 

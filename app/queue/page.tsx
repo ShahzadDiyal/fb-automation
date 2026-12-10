@@ -13,6 +13,9 @@ import JobVerification, { type VerificationRow } from "@/components/JobVerificat
 interface BatchRow {
   id: string; createdAt: string; status: string; gapSeconds: number;
   cta: string; scheduledFor: string | null; total: number;
+  locationPause?: {
+    locationName: string; warning: string; jobId: string; pausedAt: string;
+  } | null;
 }
 interface JobRow {
   id: string; batchId: string; pageName: string; caption: string;
@@ -47,6 +50,7 @@ export default function QueuePage() {
       if (action === "retry-failed") setNotice(`Re-queued ${r.retried ?? 0} failed post(s).`);
       if (action === "retry-job") setNotice(r.reason ?? "Post retry queue mein lag gayi hai.");
       if (action === "run") setNotice("Queue start ho gayi hai, posts gap ke saath jayengi.");
+      if (action === "continue-location") setNotice(r.reason ?? "Continue ho gaya, baqi posts chalengi.");
       if (action === "run-all") setNotice("Saari ready queues start ho gayi hain.");
       reload();
     } catch (e) {
@@ -124,7 +128,7 @@ export default function QueuePage() {
                       {busy === `pause-${batch.id}` ? "Pausing…" : "Pause"}
                     </button>
                   )}
-                  {batch.status === "paused" && (
+                  {batch.status === "paused" && !batch.locationPause && (
                     <button className={btnPrimary} disabled={busy !== null}
                       onClick={() => act("resume", batch.id)}>
                       {busy === `resume-${batch.id}` && <Spinner />}
@@ -151,6 +155,30 @@ export default function QueuePage() {
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
                 
               </p>
+              {batch.status === "paused" && batch.locationPause && (
+                <div className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
+                  <p className="font-semibold text-amber-900">
+                    ⏸ Batch pause ho gayi hai — location &quot;{batch.locationPause.locationName}&quot; par masla aaya
+                  </p>
+                  <p className="mt-1 text-sm text-amber-800">{batch.locationPause.warning}</p>
+                  <p className="mt-1 text-sm text-amber-800">
+                    Woh post baghair location publish ho chuki hai. Baqi posts ruki hui hain.
+                    Continue karein to sab posts chalengi, location na lage to baghair location publish hongi.
+                    Kuch na karein to batch paused hi rahegi.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button className={btnPrimary} disabled={busy !== null}
+                      onClick={() => act("continue-location", batch.id)}>
+                      {busy === `continue-location-${batch.id}` && <Spinner />}
+                      {busy === `continue-location-${batch.id}` ? "Continue ho raha hai…" : "▶ Continue karein"}
+                    </button>
+                    <button className={btnGhost} disabled={busy !== null}
+                      onClick={() => setNotice("Theek hai, batch paused rahegi. Jab chahein Continue karein dabayein, baqi posts chal jayengi.")}>
+                      Pause rehne dein
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-left text-sm">
                   <thead>
