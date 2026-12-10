@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Spinner, api, btnGhost, inputCls } from "@/components/ui";
+import { Spinner, api, btnGhost, inputCls, waitMinVisible } from "@/components/ui";
 
 export interface PlacePick {
   id: string;
@@ -42,6 +42,7 @@ export default function PlaceSearch({
       return;
     }
     setSearching(true);
+    const startedAt = Date.now();
     setError(null);
     setResults(null);
     try {
@@ -54,6 +55,7 @@ export default function PlaceSearch({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Place search fail ho gaya");
     } finally {
+      await waitMinVisible(startedAt);
       setSearching(false);
     }
   }

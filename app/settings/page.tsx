@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
-  Badge, Card, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls,
+  Badge, Card, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, waitMinVisible,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
 import PlaceSearch from "@/components/PlaceSearch";
@@ -62,6 +62,7 @@ function SettingsInner() {
 
   async function save() {
     setSaving(true);
+    const startedAt = Date.now();
     setNotice(null);
     try {
       await api("/api/settings", {
@@ -89,6 +90,7 @@ function SettingsInner() {
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Save failed");
     } finally {
+      await waitMinVisible(startedAt);
       setSaving(false);
     }
   }

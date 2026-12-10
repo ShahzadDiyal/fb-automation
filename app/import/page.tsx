@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
-  Badge, Card, Empty, Spinner, api, btnGhost, btnPrimary, fmtDateTime, inputCls, labelCls,
+  Badge, Card, Empty, LoadingLink, Spinner, api, btnGhost, btnPrimary, fmtDateTime, inputCls, labelCls, waitMinVisible,
 } from "@/components/ui";
 import type { ImportPreview } from "@/lib/import";
 
@@ -43,6 +43,7 @@ export default function ImportPage() {
   async function doPreview() {
     if (!file) return;
     setBusy("preview");
+    const startedAt = Date.now();
     setError(null);
     setPreview(null);
     setShowAllPosts(false);
@@ -60,6 +61,7 @@ export default function ImportPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Preview failed");
     } finally {
+      await waitMinVisible(startedAt);
       setBusy(null);
     }
   }
@@ -68,6 +70,7 @@ export default function ImportPage() {
     if (!preview || !preview.posts.length || creatingRef.current) return;
     creatingRef.current = true;
     setBusy("run");
+    const startedAt = Date.now();
     setError(null);
     try {
       await api("/api/batches", {
@@ -95,6 +98,7 @@ export default function ImportPage() {
       });
       router.push("/queue?created=1");
     } catch (e) {
+      await waitMinVisible(startedAt);
       setError(e instanceof Error ? e.message : "Run failed");
       creatingRef.current = false;
       setBusy(null);
@@ -115,15 +119,9 @@ export default function ImportPage() {
 
       <Card title="Templates">
         <div className="mt-4 flex flex-wrap gap-2">
-          <a className={btnPrimary} href="/templates/fb-posting-template.xlsx" download>
-            Dummy Excel template (.xlsx)
-          </a>
-          <a className={btnGhost} href="/templates/fb-posting-template.csv" download>
-            Dummy CSV template
-          </a>
-          <a className={btnGhost} href="/templates/IMPORT-GUIDE.md" download>
-            Roman Urdu guide
-          </a>
+          <LoadingLink className={btnPrimary} href="/templates/fb-posting-template.xlsx" download loadingText="Download ho raha hai…">Dummy Excel template (.xlsx)</LoadingLink>
+          <LoadingLink className={btnGhost} href="/templates/fb-posting-template.csv" download loadingText="Download ho raha hai…">Dummy CSV template</LoadingLink>
+          <LoadingLink className={btnGhost} href="/templates/IMPORT-GUIDE.md" download loadingText="Download ho raha hai…">Roman Urdu guide</LoadingLink>
         </div>
       </Card>
 

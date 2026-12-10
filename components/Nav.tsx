@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo, { LogoMark } from "@/components/Logo";
+import { LoadingLink } from "@/components/ui";
 
 type IconName =
   | "dashboard"
@@ -259,12 +260,13 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <StatusPill />
-            <Link
+            <LoadingLink
               href="/batch"
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
+              loadingText="Create Batch khul raha hai…"
             >
               + Create Batch
-            </Link>
+            </LoadingLink>
           </div>
         </div>
 

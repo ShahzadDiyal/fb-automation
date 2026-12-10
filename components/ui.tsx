@@ -26,6 +26,13 @@ export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
  * Button loading state: ek waqt mein ek action, double click rukta hai.
  * busy = chal rahe action ki key (maslan "sync-<id>"), null = khaali.
  */
+/** Spinner kam az kam itni dair dikhe, warna fast action par nazar hi nahi aata. */
+export const MIN_BUSY_MS = 700;
+export async function waitMinVisible(startedAt: number): Promise<void> {
+  const left = MIN_BUSY_MS - (Date.now() - startedAt);
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
+}
+
 export function useBusy() {
   const [busy, setBusy] = useState<string | null>(null);
   const guard = useRef(false);
@@ -33,14 +40,36 @@ export function useBusy() {
     if (guard.current) return undefined;
     guard.current = true;
     setBusy(key);
+    const startedAt = Date.now();
     try {
       return await fn();
     } finally {
+      await waitMinVisible(startedAt);
       guard.current = false;
       setBusy(null);
     }
   }
   return { busy, setBusy, run, isBusy: (key: string) => busy === key };
+}
+
+/** Link-button: click par andar spinner, navigation tak disabled jaisa. */
+export function LoadingLink({
+  href, className, children, loadingText, download,
+}: {
+  href: string; className?: string; children: React.ReactNode; loadingText?: string; download?: boolean;
+}) {
+  const [loading, setLoading] = useState(false);
+  return (
+    <a href={href} className={className} aria-disabled={loading} download={download}
+      onClick={(e) => {
+        if (loading) { e.preventDefault(); return; }
+        setLoading(true);
+        if (download) setTimeout(() => setLoading(false), MIN_BUSY_MS);
+      }}>
+      {loading && <Spinner />}
+      {loading ? (loadingText ?? "Khul raha hai…") : children}
+    </a>
+  );
 }
 
 export function Card({

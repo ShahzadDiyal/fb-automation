@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, useBusy, usePolling,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, useBusy, usePolling, waitMinVisible,
 } from "@/components/ui";
 
 interface MediaItem {
@@ -34,6 +34,7 @@ export default function MediaPage() {
     const list = Array.from(files);
     if (!list.length) return;
     setUploading(true);
+    const startedAt = Date.now();
     setNotice(null);
     try {
       const form = new FormData();
@@ -52,6 +53,7 @@ export default function MediaPage() {
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Upload failed");
     } finally {
+      await waitMinVisible(startedAt);
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }

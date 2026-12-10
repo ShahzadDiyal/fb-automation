@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, btnPrimary, inputCls, labelCls, useBusy,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnGhost, btnPrimary, inputCls, labelCls, useBusy, waitMinVisible,
 } from "@/components/ui";
 import GapSelector from "@/components/GapSelector";
 import LocationAutocomplete, { type LocationValue } from "@/components/LocationAutocomplete";
@@ -336,6 +336,7 @@ export default function BatchPage() {
     // chance nahi. Validation fail ho to button wapas enable.
     creatingRef.current = true;
     setRunning(true);
+    const startedAt = Date.now();
     if (!preview.length || (scheduleMode === "later" && !scheduledFor)) {
       creatingRef.current = false;
       setRunning(false);
@@ -371,8 +372,10 @@ export default function BatchPage() {
             scheduleMode === "later" ? new Date(scheduledFor).toISOString() : null,
         }),
       });
+      await waitMinVisible(startedAt);
       router.push(`/queue?batch=${r.batchId}&created=1`);
     } catch (e) {
+      await waitMinVisible(startedAt);
       setNotice(e instanceof Error ? e.message : "Could not start batch");
       creatingRef.current = false;
       setRunning(false);

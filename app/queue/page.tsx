@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary,
-  fmtDateTime, statusTone, usePolling,
+  fmtDateTime, statusTone, usePolling, waitMinVisible, LoadingLink,
 } from "@/components/ui";
 import { formatGap } from "@/lib/gap";
 import { canRetryJob, isStuckJob } from "@/lib/retry";
@@ -42,6 +42,7 @@ export default function QueuePage() {
   async function act(action: string, batchId?: string, jobId?: string) {
     if (busy !== null) return;
     setBusy(`${action}-${batchId ?? jobId}`);
+    const startedAt = Date.now();
     try {
       const r = await api<{ retried?: number; started?: number; reason?: string }>("/api/queue", {
         method: "POST",
@@ -56,6 +57,7 @@ export default function QueuePage() {
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Action failed");
     } finally {
+      await waitMinVisible(startedAt);
       setBusy(null);
     }
   }
@@ -86,7 +88,7 @@ export default function QueuePage() {
               {busy === "run-all-undefined" ? "Start ho raha hai…" : `▶ Run all queues (${data.batches.filter((b) => b.status === "ready").length} ready)`}
             </button>
           )}
-          <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
+          <LoadingLink href="/batch" className={btnPrimary} loadingText="Create Batch khul raha hai…">+ Create Batch</LoadingLink>
         </div>
       </div>
 
@@ -173,8 +175,9 @@ export default function QueuePage() {
                       {busy === `continue-location-${batch.id}` ? "Continue ho raha hai…" : "▶ Continue karein"}
                     </button>
                     <button className={btnGhost} disabled={busy !== null}
-                      onClick={() => setNotice("Theek hai, batch paused rahegi. Jab chahein Continue karein dabayein, baqi posts chal jayengi.")}>
-                      Pause rehne dein
+                      onClick={() => { setBusy(`pause-keep-${batch.id}`); const startedAt = Date.now(); void waitMinVisible(startedAt).then(() => { setNotice("Theek hai, batch paused rahegi. Jab chahein Continue karein dabayein, baqi posts chal jayengi."); setBusy(null); }); }}>
+                      {busy === `pause-keep-${batch.id}` && <Spinner className="h-3.5 w-3.5" />}
+                      {busy === `pause-keep-${batch.id}` ? "Pause ho raha hai…" : "Pause rehne dein"}
                     </button>
                   </div>
                 </div>

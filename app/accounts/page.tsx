@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import {
   Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary,
-  fmtDateTime, statusTone, usePolling,
+  fmtDateTime, statusTone, usePolling, waitMinVisible,
 } from "@/components/ui";
 
 interface AccountRow {
@@ -36,6 +36,7 @@ function AccountsInner() {
 
   async function sync(id: string) {
     setBusy(`sync-${id}`);
+    const startedAt = Date.now();
     setNotice(null);
     try {
       const r = await api<{ pages: number }>("/api/accounts/sync", {
@@ -48,6 +49,7 @@ function AccountsInner() {
       setNotice(e instanceof Error ? e.message : "Sync failed");
       reload();
     } finally {
+      await waitMinVisible(startedAt);
       setBusy(null);
     }
   }
@@ -55,12 +57,14 @@ function AccountsInner() {
   async function disconnect(account: AccountRow) {
     if (!confirm(`Disconnect "${account.name}"? Its Pages will be removed from this app. Posted history stays.`)) return;
     setBusy(`disconnect-${account.id}`);
+    const startedAt = Date.now();
     try {
       await api(`/api/accounts?id=${encodeURIComponent(account.id)}`, { method: "DELETE" });
       reload();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Disconnect failed");
     } finally {
+      await waitMinVisible(startedAt);
       setBusy(null);
     }
   }

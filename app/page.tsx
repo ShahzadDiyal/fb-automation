@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Card, Empty, Shimmer, btnPrimary, fmtDateTime, usePolling } from "@/components/ui";
+import { Badge, Card, Empty, LoadingLink, Shimmer, btnPrimary, fmtDateTime, usePolling } from "@/components/ui";
 
 interface DashboardData {
   appConfigured: boolean;
@@ -40,7 +40,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold lg:hidden">Dashboard</h1>
         </div>
-        <Link href="/batch" className={btnPrimary}>+ Create Batch</Link>
+        <LoadingLink href="/batch" className={btnPrimary} loadingText="Create Batch khul raha hai…">+ Create Batch</LoadingLink>
       </div>
 
       {!data.appConfigured && (
