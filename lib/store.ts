@@ -36,6 +36,7 @@ function defaultStore(): Store {
     batches: [],
     jobs: [],
     logs: [],
+    marketplace: [],
   };
 }
 
@@ -75,7 +76,7 @@ function parseStore(raw: string): Store {
       delete (batch as { gapMinutes?: number }).gapMinutes;
       return batch;
     });
-    return { ...base, ...parsed, settings, batches };
+    return { ...base, ...parsed, settings, batches, marketplace: parsed.marketplace ?? [] };
   } catch {
     return defaultStore();
   }

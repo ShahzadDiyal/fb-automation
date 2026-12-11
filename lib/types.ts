@@ -165,6 +165,24 @@ export interface LogEntry {
   jobId?: string;
 }
 
+export type MarketplaceStatus = "pending" | "done" | "skipped";
+
+export interface MarketplaceListing {
+  id: string;
+  title: string;
+  price: number; // GBP
+  description: string;
+  location: string;
+  condition: string;
+  category: string;
+  imageIds: string[];
+  status: MarketplaceStatus;
+  accountId?: string; // kis connected ID se lagani hai
+  accountName?: string;
+  createdAt: string;
+  doneAt: string | null;
+}
+
 export interface Store {
   settings: Settings;
   accounts: FbAccount[];
@@ -173,4 +191,5 @@ export interface Store {
   batches: Batch[];
   jobs: Job[];
   logs: LogEntry[];
+  marketplace: MarketplaceListing[];
 }

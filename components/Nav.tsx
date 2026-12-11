@@ -15,6 +15,7 @@ type IconName =
   | "import"
   | "queue"
   | "history"
+  | "marketplace"
   | "settings";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
@@ -74,6 +75,13 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  marketplace: (
+    <>
+      <path d="M4 7l1.5-3h13L20 7" />
+      <path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-4-3z" />
+      <path d="M6 13v7h12v-7" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3.2" />
@@ -125,6 +133,10 @@ const GROUPS: { title: string; links: NavLink[] }[] = [
       { href: "/import", label: "Import", icon: "import" },
       { href: "/queue", label: "Queue", icon: "queue" },
     ],
+  },
+  {
+    title: "Marketplace",
+    links: [{ href: "/marketplace", label: "Marketplace Listings", icon: "marketplace" }],
   },
   {
     title: "System",
