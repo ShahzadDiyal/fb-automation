@@ -17,6 +17,7 @@ import {
   isBatchLocationPaused,
 } from "./location-pause";
 import { addLog, readStore, updateStore } from "./store";
+import { recoverInterruptedJobs } from "./recovery";
 import type { BatchStatus, Job, Store } from "./types";
 
 /**
@@ -54,7 +55,47 @@ export function ensureWorker() {
   }, 2000);
   // Do not keep a CLI process alive just for the worker.
   if (typeof timer.unref === "function") timer.unref();
-  void tick();
+  // Server restart (bijli/internet/redeploy) ke baad: atki hui running
+  // posts wapas pending, guzra hua schedule rebase — posting khud
+  // wahin se continue, dobara Run dabane ki zaroorat nahi.
+  void (async () => {
+    try {
+      const result = await updateStore((store) => {
+        const r = recoverInterruptedJobs(store, Date.now(), { allRunning: true });
+        if (r.recovered || r.rebasedBatches) {
+          addLog(
+            store,
+            "info",
+            `Posting resume: ${r.recovered} atki post(s) dobara queue me, ${r.rebasedBatches} batch(es) ka schedule aage shift.`
+          );
+        }
+        return r;
+      });
+      void result;
+    } catch (e) {
+      console.error("[queue] startup recovery failed", e);
+    }
+    void tick();
+  })();
+}
+
+let lastRecoveryCheck = 0;
+
+/** Har minute: 5 min se atki running post (jo is process me active nahi) recover. */
+async function periodicRecovery(now: number) {
+  if (now - lastRecoveryCheck < 60_000) return;
+  lastRecoveryCheck = now;
+  const store = readStore();
+  const hasStuck = store.jobs.some(
+    (j) => j.status === "running" && !runningPages.has(j.pageId)
+  );
+  if (!hasStuck) return;
+  await updateStore((s) => {
+    const r = recoverInterruptedJobs(s, now, { activePageIds: runningPages });
+    if (r.recovered) {
+      addLog(s, "info", `Posting resume: ${r.recovered} atki post(s) dobara queue me.`);
+    }
+  });
 }
 
 export function recomputeBatchStatus(store: Store, batchId: string) {
@@ -86,6 +127,7 @@ async function tick() {
   ticking = true;
   try {
     const now = Date.now();
+    await periodicRecovery(now);
     const store = readStore();
     // Only armed batches post: "queued"/"running". A freshly created
     // queue ("ready") is ignored until the user clicks Run queue.
