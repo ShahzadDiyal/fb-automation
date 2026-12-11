@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Logo, { LogoMark } from "@/components/Logo";
-import { LoadingLink } from "@/components/ui";
+import { LoadingLink, Spinner, waitMinVisible } from "@/components/ui";
 
 type IconName =
   | "dashboard"
@@ -155,8 +156,41 @@ function StatusPill({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** Public legal pages: no admin chrome, no login — Meta fetches these. */
-const PUBLIC_PATHS = ["/privacy-policy", "/data-deletion"];
+/** Public pages: no admin chrome — legal pages (Meta fetches) + login. */
+const PUBLIC_PATHS = ["/privacy-policy", "/data-deletion", "/login"];
+
+function LogoutButton({ dark = false }: { dark?: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function logout() {
+    if (busy) return;
+    setBusy(true);
+    const startedAt = Date.now();
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      /* cookie clear best-effort; login page par bhej dein */
+    }
+    await waitMinVisible(startedAt);
+    router.replace("/login");
+    router.refresh();
+  }
+  return (
+    <button
+      type="button"
+      onClick={logout}
+      disabled={busy}
+      className={
+        dark
+          ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/15 transition hover:bg-white/20 disabled:opacity-60"
+          : "inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+      }
+    >
+      {busy && <Spinner className="h-3.5 w-3.5" />}
+      {busy ? "Logout ho raha hai…" : "Logout"}
+    </button>
+  );
+}
 
 export default function Nav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
@@ -234,7 +268,10 @@ export default function Nav({ children }: { children: React.ReactNode }) {
               </span>
             </span>
           </Link>
-          <StatusPill dark />
+          <div className="flex items-center gap-2">
+            <StatusPill dark />
+            <LogoutButton dark />
+          </div>
         </div>
         <nav className="sidebar-scroll flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Main">
           {ALL_LINKS.map((l) => {
@@ -266,6 +303,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <StatusPill />
+            <LogoutButton />
             <LoadingLink
               href="/batch"
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
