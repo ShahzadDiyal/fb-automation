@@ -36,8 +36,10 @@ export async function GET(req: NextRequest) {
     const me = await fetchMe(longToken);
     const graphPages = await fetchUserPages(longToken);
 
+    let reconnected = false;
     await updateStore((store) => {
       let account = store.accounts.find((a) => a.fbUserId === me.id);
+      reconnected = Boolean(account);
       if (!account) {
         account = {
           id: newId("acc"),
@@ -67,7 +69,8 @@ export async function GET(req: NextRequest) {
     });
 
     const res = NextResponse.redirect(
-      `${base}/accounts?connected=${encodeURIComponent(me.name)}&pages=${graphPages.length}`
+      `${base}/accounts?connected=${encodeURIComponent(me.name)}&pages=${graphPages.length}` +
+        (reconnected ? "&reconnected=1" : "")
     );
     res.cookies.delete("fb_oauth_state");
     return res;
