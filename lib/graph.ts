@@ -365,10 +365,14 @@ function ctaPayload(cta: CtaType, whatsapp: string): string | null {
   }
 }
 
-function imageFormData(media: MediaItem): FormData {
+async function imageFormData(media: MediaItem): Promise<FormData> {
   const filePath = path.join(UPLOADS_DIR, media.filename);
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Image file missing on server: ${media.originalName}`);
+    const { dbEnabled, loadFileBytes } = await import("./db");
+    const bytes = dbEnabled() ? await loadFileBytes(media.filename) : null;
+    if (!bytes) throw new Error(`Image file missing on server: ${media.originalName}`);
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(filePath, bytes);
   }
   const bytes = fs.readFileSync(filePath);
   const form = new FormData();
@@ -442,7 +446,7 @@ export async function publishJob(
     }));
   } else if (mediaItems.length === 1 && !cta) {
     ({ postId, warnings } = await withFallbacks(async ({ includeCta, includePlace }) => {
-      const form = imageFormData(mediaItems[0]);
+      const form = await imageFormData(mediaItems[0]);
       form.append("caption", job.caption);
       form.append("access_token", pageToken);
       if (includePlace && place) form.append("place", place);
@@ -461,7 +465,7 @@ export async function publishJob(
     // Upload unpublished first so a fallback retry does not re-upload images.
     const photoIds: string[] = [];
     for (const media of mediaItems) {
-      const form = imageFormData(media);
+      const form = await imageFormData(media);
       form.append("published", "false");
       if (opts.scheduledPublishTime) form.append("temporary", "true");
       form.append("access_token", pageToken);

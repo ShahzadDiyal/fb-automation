@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { newId } from "./crypto";
 import { addLog, readStore, updateStore, UPLOADS_DIR } from "./store";
+import { dbEnabled, saveFileBytes } from "./db";
 
 /**
  * Shared Media Library ingest: used by the Media Library upload route and by
@@ -63,6 +64,7 @@ export async function addMediaImages(
     const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
     const filename = `${id}-${safeName}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, filename), file.bytes);
+    if (dbEnabled()) await saveFileBytes(filename, file.bytes);
     const tag = file.tag.trim() || "general";
     await updateStore((store) => {
       store.media.unshift({

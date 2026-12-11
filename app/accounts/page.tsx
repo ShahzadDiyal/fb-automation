@@ -101,22 +101,8 @@ function AccountsInner() {
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
           Connected <strong>{connected}</strong> — {params.get("pages") ?? "0"} Page(s) synced.
           {reconnected && (
-            <span className="mt-1 block">
-              Ye ID pehle se connected thi, sirf refresh hui hai — koi ID replace nahi hui.
-              Dusri ID add karne ke liye pehle Facebook se <strong>logout</strong> karke dusri ID
-              login karein, ya <strong>Incognito / alag Chrome profile</strong> se connect karein.
-              Same browser me Facebook wohi pehli ID dobara connect kar deta hai.
-            </span>
+            <span className="mt-1 block">Ye ID pehle se connected thi, sirf refresh hui hai.</span>
           )}
-        </div>
-      )}
-
-      {data && data.accounts.length > 0 && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
-          <strong>Dusri ID add karni hai?</strong> Pehle Facebook se logout karke dusri ID login
-          karein (ya Incognito / alag Chrome profile use karein), phir{" "}
-          <strong>+ Connect Facebook ID</strong> dabayein. Saari IDs aur unke saare Pages aik saath
-          rahenge, aur Create Batch me sab Pages par aik saath post ho sakegi.
         </div>
       )}
       {urlError && (

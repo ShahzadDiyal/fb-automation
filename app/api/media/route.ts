@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { addMediaImages } from "@/lib/media";
 import { readStore, updateStore, UPLOADS_DIR } from "@/lib/store";
+import { dbEnabled, deleteFileBytes } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -57,5 +58,6 @@ export async function DELETE(req: NextRequest) {
   } catch {
     /* file already gone */
   }
+  if (dbEnabled()) await deleteFileBytes(removed.filename).catch(() => undefined);
   return NextResponse.json({ ok: true });
 }

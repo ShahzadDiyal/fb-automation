@@ -3,13 +3,15 @@ import path from "path";
 import type { LogEntry, Store } from "./types";
 import { DEFAULT_GAP_SECONDS, clampGapSeconds } from "./gap";
 import { newId } from "./crypto";
+import { dbEnabled, loadStoreJson, saveStoreJson } from "./db";
 
 /**
- * MVP persistence: one JSON file at data/store.json (gitignored).
- * All reads/writes go through an in-process promise chain so concurrent
- * API calls and the queue worker never clobber each other.
- * Swap this module for MySQL/Postgres later; nothing else touches disk
- * except media files under uploads/.
+ * Persistence: in-memory cache + data/store.json, mirrored to MySQL
+ * (poster_store) when DATABASE_URL is set. The hosted filesystem is
+ * reset on redeploy, so MySQL is what keeps connected IDs (each with
+ * its own saved token), Pages, queue and history alive across deploys.
+ * All writes go through an in-process promise chain so concurrent API
+ * calls and the queue worker never clobber each other.
  */
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -40,10 +42,8 @@ function defaultStore(): Store {
 let cache: Store | null = null;
 let chain: Promise<unknown> = Promise.resolve();
 
-function load(): Store {
-  if (cache) return cache;
+function parseStore(raw: string): Store {
   try {
-    const raw = fs.readFileSync(STORE_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<Store> & {
       settings?: Partial<Store["settings"]> & { defaultGapMinutes?: number };
       batches?: (Store["batches"][number] & { gapMinutes?: number })[];
@@ -75,18 +75,63 @@ function load(): Store {
       delete (batch as { gapMinutes?: number }).gapMinutes;
       return batch;
     });
-    cache = { ...base, ...parsed, settings, batches };
+    return { ...base, ...parsed, settings, batches };
+  } catch {
+    return defaultStore();
+  }
+}
+
+function load(): Store {
+  if (cache) return cache;
+  try {
+    cache = parseStore(fs.readFileSync(STORE_FILE, "utf8"));
   } catch {
     cache = defaultStore();
   }
   return cache;
 }
 
-function persist(store: Store) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = `${STORE_FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(store, null, 2), "utf8");
-  fs.renameSync(tmp, STORE_FILE);
+let initPromise: Promise<void> | null = null;
+
+/**
+ * Startup: when DATABASE_URL is set, MySQL is the source of truth.
+ * Existing file data is migrated into MySQL on first run so nothing
+ * connected before the database existed is lost.
+ */
+export function initStore(): Promise<void> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      if (!dbEnabled()) { load(); return; }
+      const json = await loadStoreJson();
+      if (json) {
+        cache = parseStore(json);
+      } else {
+        load();
+        await saveStoreJson(JSON.stringify(cache));
+      }
+      persistFile(cache!);
+    })().catch((e) => {
+      console.error("[fb-page-poster] MySQL store load failed, using file store:", e);
+      load();
+    });
+  }
+  return initPromise;
+}
+
+function persistFile(store: Store) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = `${STORE_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), "utf8");
+    fs.renameSync(tmp, STORE_FILE);
+  } catch {
+    /* disk is only a cache on hosted deploys; MySQL is durable */
+  }
+}
+
+async function persist(store: Store): Promise<void> {
+  persistFile(store);
+  if (dbEnabled()) await saveStoreJson(JSON.stringify(store));
 }
 
 /** Read-only snapshot (deep clone so callers cannot mutate the cache). */
@@ -96,10 +141,11 @@ export function readStore(): Store {
 
 /** Serialized read-modify-write. The mutator edits the store in place. */
 export function updateStore<T>(mutator: (store: Store) => T): Promise<T> {
-  const run = chain.then(() => {
+  const run = chain.then(async () => {
+    await initStore();
     const store = load();
     const result = mutator(store);
-    persist(store);
+    await persist(store);
     return result;
   });
   // Keep the chain alive even if one update throws.

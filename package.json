@@ -13,6 +13,7 @@
   "dependencies": {
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",
+    "mysql2": "^3.26.6",
     "next": "^15.3.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
