@@ -56,10 +56,12 @@ export async function POST(req: NextRequest) {
     });
     store.marketplace = [...listings, ...store.marketplace];
     addLog(store, "info", `Marketplace: ${listings.length} listing(s) tayyar (${product}).`);
-    return listings.length;
+    const wanted = listings.length * (Number(body.imagesPerListing) || 4);
+    const got = listings.reduce((n, l) => n + l.imageIds.length, 0);
+    return { created: listings.length, imagesShort: Math.max(0, wanted - got) };
   });
 
-  return NextResponse.json({ ok: true, created });
+  return NextResponse.json({ ok: true, ...created });
 }
 
 export async function PATCH(req: NextRequest) {

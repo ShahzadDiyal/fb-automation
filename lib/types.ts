@@ -175,6 +175,9 @@ export interface MarketplaceListing {
   location: string;
   condition: string;
   category: string;
+  availability: string; // "In stock" / "Single item"
+  delivery: string; // "Pickup" / "Shipping" / "Delivery"
+  tags: string[];
   imageIds: string[];
   status: MarketplaceStatus;
   accountId?: string; // kis connected ID se lagani hai

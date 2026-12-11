@@ -14,6 +14,9 @@ interface Listing {
   location: string;
   condition: string;
   category: string;
+  availability: string;
+  delivery: string;
+  tags: string[];
   imageIds: string[];
   status: "pending" | "done" | "skipped";
   accountId?: string;
@@ -72,7 +75,7 @@ export default function MarketplacePage() {
 
   async function generate() {
     await run("generate", async () => {
-      const r = await api<{ created: number }>("/api/marketplace", {
+      const r = await api<{ created: number; imagesShort: number }>("/api/marketplace", {
         method: "POST",
         body: JSON.stringify({
           product,
@@ -85,7 +88,7 @@ export default function MarketplacePage() {
           whatsapp,
         }),
       });
-      setNotice(`${r.created} listing(s) tayyar ho gayi hain.`);
+      setNotice(`${r.created} listing(s) tayyar ho gayi hain.` + (r.imagesShort ? ` Images ${r.imagesShort} kam theen, is liye kuch listings ko kam images mili hain — duplicate koi nahi lagayi.` : ""));
       setFilter("pending");
       reload();
     });
@@ -227,7 +230,8 @@ export default function MarketplacePage() {
                   <p className="font-medium">{l.title}</p>
                   <p className="whitespace-pre-line text-sm text-slate-600">{l.description}</p>
                   <p className="text-xs text-slate-400">
-                    Category: {l.category} · Condition: {l.condition} · Location: {l.location}
+                    Category: {l.category} · Condition: {l.condition} · Availability: {l.availability} ·
+                    Delivery: {l.delivery} · Location: {l.location} · Tags: {(l.tags ?? []).join(", ")}
                     {l.accountName ? ` · ID: ${l.accountName}` : ""}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -242,6 +246,10 @@ export default function MarketplacePage() {
                     <button className={btnGhost} disabled={busy !== null}
                       onClick={() => copyText(`desc-${l.id}`, l.description, "Description")}>
                       {busy === `desc-${l.id}` && <Spinner className="h-3.5 w-3.5" />} Description copy
+                    </button>
+                    <button className={btnGhost} disabled={busy !== null}
+                      onClick={() => copyText(`tags-${l.id}`, (l.tags ?? []).join(", "), "Tags")}>
+                      {busy === `tags-${l.id}` && <Spinner className="h-3.5 w-3.5" />} Tags copy
                     </button>
                     <a className={btnPrimary} href={MARKETPLACE_CREATE} target="_blank" rel="noreferrer">
                       Marketplace kholein ↗

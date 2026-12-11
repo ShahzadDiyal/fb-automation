@@ -79,6 +79,19 @@ export function generateMarketplaceListings(input: GenerateMarketplaceInput): Ma
         : "Brand New Sofa Set";
   const now = new Date().toISOString();
   const listings: MarketplaceListing[] = [];
+  // Shuffle taake har listing ko alag set mile; phir aik aik karke
+  // nikali jati hai — koi image dobara nahi aati.
+  // Images sab listings me barabar: kam hon to har listing ko utni hi
+  // kam images milengi, koi listing khaali nahi rahegi (jab tak images
+  // listings se kam na hon).
+  const perListing = input.media.length
+    ? Math.max(1, Math.min(imagesPer, Math.floor(input.media.length / count)))
+    : 0;
+  const unusedImages = [...input.media];
+  for (let i = unusedImages.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [unusedImages[i], unusedImages[j]] = [unusedImages[j], unusedImages[i]];
+  }
 
   for (let i = 0; i < count; i++) {
     const location = locations[i % locations.length];
@@ -87,17 +100,14 @@ export function generateMarketplaceListings(input: GenerateMarketplaceInput): Ma
         ? `${baseName} - Free Delivery in ${location}`
         : titles[i % titles.length].replace("{location}", location);
 
-    // Pehli image har listing ki alag (pool khatam ho to cycle),
-    // baqi images random — har listing nayi lage.
+    // Duplicate image bilkul nahi: har image poori batch me sirf aik
+    // listing me jayegi. Images kam hon to listing ko kam images
+    // milengi, repeat kabhi nahi hoga.
     const imageIds: string[] = [];
-    if (input.media.length) {
-      const first = input.media[i % input.media.length];
-      imageIds.push(first.id);
-      const rest = input.media.filter((m) => m.id !== first.id);
-      for (let k = 1; k < imagesPer && rest.length; k++) {
-        const pick = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
-        imageIds.push(pick.id);
-      }
+    for (let k = 0; k < perListing; k++) {
+      const item = unusedImages.shift();
+      if (!item) break;
+      imageIds.push(item.id);
     }
 
     listings.push({
@@ -108,6 +118,12 @@ export function generateMarketplaceListings(input: GenerateMarketplaceInput): Ma
       location,
       condition: "New",
       category: input.product === "wardrobe" ? "Wardrobes" : "Sofas & Couches",
+      availability: "In stock",
+      delivery: "Delivery",
+      tags:
+        input.product === "wardrobe"
+          ? ["wardrobe", "bedroom furniture", "3 door wardrobe", "wardrobe with mirror", location.toLowerCase()]
+          : ["sofa", "sofa set", "corner sofa", "3 seater sofa", "living room furniture", location.toLowerCase()],
       imageIds,
       status: "pending",
       accountId: input.accounts?.length ? input.accounts[i % input.accounts.length].id : undefined,
