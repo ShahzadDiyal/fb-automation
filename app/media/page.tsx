@@ -33,7 +33,19 @@ export default function MediaPage() {
   async function uploadChunk(chunk: File[]) {
     const form = new FormData();
     form.append("tag", tag.trim() || "general");
-    chunk.forEach((f) => form.append("files", f));
+    // File naam me ' ya khaas characters hon to server ka security
+    // filter 403 de deta hai — bhejne se pehle naam saaf kar dein,
+    // asal naam sirf extension ke saath mehfooz rehta hai.
+    chunk.forEach((f, i) => {
+      const ext = (f.name.match(/\.[a-zA-Z0-9]+$/)?.[0] ?? ".jpg").toLowerCase();
+      const safe = f.name
+        .replace(/\.[a-zA-Z0-9]+$/, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60) || `image-${Date.now()}-${i}`;
+      form.append("files", new File([f], `${safe}${ext}`, { type: f.type }));
+    });
     const res = await fetch("/api/media", { method: "POST", body: form });
     const text = await res.text();
     let json: { added?: string[]; duplicates?: string[]; rejected?: string[]; error?: string } = {};
