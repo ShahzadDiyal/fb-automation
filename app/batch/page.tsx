@@ -195,7 +195,18 @@ export default function BatchPage() {
       );
       return null;
     }
-    const imagePool = media.filter((m) => selectedMedia.has(m.id)).map((m) => m.id);
+    // Duplicate copies library me ho sakti hain; pool hash se dedupe
+    // hota hai taake har post ki pehli image content-wise unique ho.
+    const seenHash = new Set<string>();
+    const imagePool = media
+      .filter((m) => selectedMedia.has(m.id))
+      .filter((m) => {
+        const key = (m as { hash?: string }).hash ?? m.id;
+        if (seenHash.has(key)) return false;
+        seenHash.add(key);
+        return true;
+      })
+      .map((m) => m.id);
     if (imagesPerPost > 0 && !imagePool.length) {
       setNotice("Kam az kam ek image select karein.");
       return null;

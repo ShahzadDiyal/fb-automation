@@ -84,10 +84,17 @@ export function generateMarketplaceListings(input: GenerateMarketplaceInput): Ma
   // Images sab listings me barabar: kam hon to har listing ko utni hi
   // kam images milengi, koi listing khaali nahi rahegi (jab tak images
   // listings se kam na hon).
-  const perListing = input.media.length
-    ? Math.max(1, Math.min(imagesPer, Math.floor(input.media.length / count)))
+  const seenHash = new Set<string>();
+  const uniqueMedia = input.media.filter((m) => {
+    const key = (m as { hash?: string }).hash ?? m.id;
+    if (seenHash.has(key)) return false;
+    seenHash.add(key);
+    return true;
+  });
+  const perListing = uniqueMedia.length
+    ? Math.max(1, Math.min(imagesPer, Math.floor(uniqueMedia.length / count)))
     : 0;
-  const unusedImages = [...input.media];
+  const unusedImages = [...uniqueMedia];
   for (let i = unusedImages.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [unusedImages[i], unusedImages[j]] = [unusedImages[j], unusedImages[i]];

@@ -30,24 +30,65 @@ export default function MediaPage() {
   );
   const visible = (data?.media ?? []).filter((m) => filter === "all" || m.tag === filter);
 
+  async function uploadChunk(chunk: File[]) {
+    const form = new FormData();
+    form.append("tag", tag.trim() || "general");
+    chunk.forEach((f) => form.append("files", f));
+    const res = await fetch("/api/media", { method: "POST", body: form });
+    const text = await res.text();
+    let json: { added?: string[]; duplicates?: string[]; rejected?: string[]; error?: string } = {};
+    try {
+      json = JSON.parse(text) as typeof json;
+    } catch {
+      throw new Error(`Server ne upload roka (${res.status}).`);
+    }
+    if (!res.ok) throw new Error(json.error ?? `Upload failed (${res.status})`);
+    return json;
+  }
+
   async function upload(files: FileList | File[]) {
     const list = Array.from(files);
     if (!list.length) return;
     setUploading(true);
     const startedAt = Date.now();
     setNotice(null);
+    // Saari images aik hi request me bhejne par server (Hostinger) bari
+    // request 403 se rok deta tha — 4-5 se zyada images fail ho jati
+    // theen. Ab 2-2 karke bheji jati hain; koi chunk fail ho to uski
+    // images aik aik karke dobara try hoti hain, baqi upload rukta nahi.
+    const added: string[] = [];
+    const duplicates: string[] = [];
+    const rejected: string[] = [];
+    const failed: string[] = [];
+    let done = 0;
     try {
-      const form = new FormData();
-      form.append("tag", tag.trim() || "general");
-      list.forEach((f) => form.append("files", f));
-      const res = await fetch("/api/media", { method: "POST", body: form });
-      const json = (await res.json()) as {
-        added?: string[]; duplicates?: string[]; rejected?: string[]; error?: string;
-      };
-      if (!res.ok) throw new Error(json.error ?? "Upload failed");
-      const parts = [`Added ${json.added?.length ?? 0} image(s).`];
-      if (json.duplicates?.length) parts.push(`Skipped ${json.duplicates.length} duplicate(s): ${json.duplicates.join(", ")}`);
-      if (json.rejected?.length) parts.push(`Rejected: ${json.rejected.join(", ")}`);
+      for (let i = 0; i < list.length; i += 2) {
+        const chunk = list.slice(i, i + 2);
+        try {
+          const json = await uploadChunk(chunk);
+          added.push(...(json.added ?? []));
+          duplicates.push(...(json.duplicates ?? []));
+          rejected.push(...(json.rejected ?? []));
+        } catch {
+          for (const file of chunk) {
+            try {
+              const json = await uploadChunk([file]);
+              added.push(...(json.added ?? []));
+              duplicates.push(...(json.duplicates ?? []));
+              rejected.push(...(json.rejected ?? []));
+            } catch {
+              failed.push(file.name);
+            }
+          }
+        }
+        done += chunk.length;
+        setNotice(`Upload ho raha hai… ${done}/${list.length}`);
+        reload();
+      }
+      const parts = [`Added ${added.length} image(s).`];
+      if (duplicates.length) parts.push(`Skipped ${duplicates.length} duplicate(s).`);
+      if (rejected.length) parts.push(`Rejected: ${rejected.join(", ")}`);
+      if (failed.length) parts.push(`Fail: ${failed.join(", ")} — ye dobara upload karein.`);
       setNotice(parts.join(" "));
       reload();
     } catch (e) {

@@ -501,9 +501,16 @@ export function expandImport(rows: RawRow[], ctx: ImportContext): ImportPreview 
         err(`Ye images Media Library mein nahi mili: ${missing.join(", ")}. ZIP mein yehi naam ki images rakhein ya pehle Media Library mein upload karein.`);
       if (imageTag) warn("image_files aur image_tag dono diye hain, image_files use hongi.");
     } else if (imageTag) {
+      // Duplicate copies pool me aik hi dafa: pehli image unique rahe.
+      const seenPoolHash = new Set<string>();
       pool = ctx.media
         .filter((m) => m.tag.trim().toLowerCase() === imageTag.toLowerCase())
-        .sort((a, b) => a.originalName.localeCompare(b.originalName));
+        .sort((a, b) => a.originalName.localeCompare(b.originalName))
+        .filter((m) => {
+          if (seenPoolHash.has(m.hash)) return false;
+          seenPoolHash.add(m.hash);
+          return true;
+        });
       poolIsTag = true;
       if (!pool.length && imagesPerPost > 0)
         err(`image_tag "${imageTag}" ki koi image Media Library mein nahi hai. Us tag se images upload karein ya ZIP mein "${imageTag}" naam ka folder banayein.`);

@@ -2,13 +2,14 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { newId } from "./crypto";
-import { addLog, readStore, updateStore, UPLOADS_DIR } from "./store";
+import { addLog, updateStore, UPLOADS_DIR } from "./store";
 import { dbEnabled, saveFileBytes } from "./db";
 
 /**
  * Shared Media Library ingest: used by the Media Library upload route and by
- * ZIP import (images inside the zip). Exact duplicates (same SHA-256) are
- * skipped, so re-uploading the same image never creates a second copy.
+ * ZIP import (images inside the zip). Duplicates bhi upload ho jati
+ * hain (user ki marzi) — posting ke waqt pehli image content ke hisaab
+ * se unique rakhi jati hai, is liye duplicate copies masla nahi karti.
  */
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -43,9 +44,8 @@ export async function addMediaImages(
   logLabel: string
 ): Promise<AddMediaResult> {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  const existingHashes = new Set(readStore().media.map((m) => m.hash));
   const added: string[] = [];
-  const duplicates: string[] = [];
+  const duplicates: string[] = []; // ab istemal nahi hota, API shape ke liye rakha hai
   const rejected: string[] = [];
 
   for (const file of files) {
@@ -55,11 +55,6 @@ export async function addMediaImages(
       continue;
     }
     const hash = crypto.createHash("sha256").update(file.bytes).digest("hex");
-    if (existingHashes.has(hash)) {
-      duplicates.push(originalName);
-      continue;
-    }
-    existingHashes.add(hash);
     const id = newId("img");
     const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
     const filename = `${id}-${safeName}`;
