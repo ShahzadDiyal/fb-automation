@@ -18,6 +18,9 @@ export async function GET() {
       (j) => activeBatchIds.has(j.batchId) || j.status === "pending" || j.status === "running"
     ),
     recentBatches: store.batches.slice(0, 10),
+    heldAccounts: store.accounts
+      .filter((a) => a.status === "needs_reconnect")
+      .map((a) => ({ id: a.id, name: a.name })),
   });
 }
 

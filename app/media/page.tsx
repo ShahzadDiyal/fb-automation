@@ -66,16 +66,38 @@ export default function MediaPage() {
     setNotice(null);
     // Saari images aik hi request me bhejne par server (Hostinger) bari
     // request 403 se rok deta tha — 4-5 se zyada images fail ho jati
-    // theen. Ab 2-2 karke bheji jati hain; koi chunk fail ho to uski
-    // images aik aik karke dobara try hoti hain, baqi upload rukta nahi.
+    // theen. Ab images size ke hisaab se chhote chunks me bheji jati
+    // hain (max ~4 MB ya 8 files per request, bari image akeli jati
+    // hai); chunks ke darmiyan halka sa waqfa server ke rate filter
+    // ko trigger nahi karta. Koi chunk fail ho to uski images aik aik
+    // karke dobara try hoti hain (aik retry waqfe ke saath), baqi
+    // upload rukta nahi.
+    const MAX_CHUNK_BYTES = 4 * 1024 * 1024;
+    const MAX_CHUNK_FILES = 8;
+    const chunks: File[][] = [];
+    let current: File[] = [];
+    let currentBytes = 0;
+    for (const file of list) {
+      if (
+        current.length &&
+        (currentBytes + file.size > MAX_CHUNK_BYTES || current.length >= MAX_CHUNK_FILES)
+      ) {
+        chunks.push(current);
+        current = [];
+        currentBytes = 0;
+      }
+      current.push(file);
+      currentBytes += file.size;
+    }
+    if (current.length) chunks.push(current);
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const added: string[] = [];
     const duplicates: string[] = [];
     const rejected: string[] = [];
     const failed: string[] = [];
     let done = 0;
     try {
-      for (let i = 0; i < list.length; i += 2) {
-        const chunk = list.slice(i, i + 2);
+      for (const chunk of chunks) {
         try {
           const json = await uploadChunk(chunk);
           added.push(...(json.added ?? []));
@@ -83,19 +105,26 @@ export default function MediaPage() {
           rejected.push(...(json.rejected ?? []));
         } catch {
           for (const file of chunk) {
-            try {
-              const json = await uploadChunk([file]);
-              added.push(...(json.added ?? []));
-              duplicates.push(...(json.duplicates ?? []));
-              rejected.push(...(json.rejected ?? []));
-            } catch {
-              failed.push(file.name);
+            let ok = false;
+            for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+              if (attempt) await pause(1500);
+              try {
+                const json = await uploadChunk([file]);
+                added.push(...(json.added ?? []));
+                duplicates.push(...(json.duplicates ?? []));
+                rejected.push(...(json.rejected ?? []));
+                ok = true;
+              } catch {
+                /* dusri try waqfe ke baad */
+              }
             }
+            if (!ok) failed.push(file.name);
           }
         }
         done += chunk.length;
         setNotice(`Upload ho raha hai… ${done}/${list.length}`);
         reload();
+        await pause(250);
       }
       const parts = [`Added ${added.length} image(s).`];
       if (duplicates.length) parts.push(`Skipped ${duplicates.length} duplicate(s).`);

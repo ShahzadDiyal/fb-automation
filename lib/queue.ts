@@ -34,7 +34,9 @@ import type { BatchStatus, Job, Store } from "./types";
  *   because their runAfter values are offset at creation.
  * - Transient errors: exponential backoff, max 3 attempts.
  * - Token/checkpoint errors: job fails, account flagged needs_reconnect,
- *   remaining pending jobs for that account are paused with a clear log.
+ *   sirf us account ki pending posts hold hoti hain — batch pause nahi
+ *   hota, dusri IDs ki posts chalti rehti hain. Reconnect par held
+ *   posts khud resume ho jati hain.
  */
 
 const MAX_CONCURRENT = 3;
@@ -136,10 +138,16 @@ async function tick() {
         .filter((b) => b.status === "queued" || b.status === "running")
         .map((b) => b.id)
     );
+    const heldAccounts = new Set(
+      store.accounts.filter((a) => a.status === "needs_reconnect").map((a) => a.id)
+    );
     const due = store.jobs
       .filter(
         (j) =>
           j.status === "pending" &&
+          // Checkpoint/token wali ID ki posts hold; baqi IDs chalti hain.
+          // Manual "Retry sirf ye post" (retryArmed) phir bhi try karega.
+          (!heldAccounts.has(j.accountId) || j.retryArmed) &&
           // Location-error pause: Continue dabane tak koi nayi post claim nahi.
           !isBatchLocationPaused(store, j.batchId) &&
           (armedBatches.has(j.batchId) || j.retryArmed) &&
@@ -419,25 +427,16 @@ async function runJob(jobId: string) {
           account.status = "needs_reconnect";
           account.lastError = message;
         }
-        // Pause everything else waiting on this account: it will all fail the same way.
-        let paused = 0;
-        for (const other of s.jobs) {
-          if (
-            other.accountId === job.accountId &&
-            other.status === "pending"
-          ) {
-            const batch = s.batches.find((b) => b.id === other.batchId);
-            if (batch && batch.status !== "cancelled") {
-              batch.status = "paused";
-              paused += 1;
-            }
-          }
-        }
+        // Sirf is ID ki baqi posts rukti hain (tick needs_reconnect
+        // account ki posts claim nahi karta) — batch pause NAHI hota,
+        // dusri IDs ki posts chalti rehti hain. Reconnect karte hi is
+        // ID ki pending posts khud dobara chal parengi.
         addLog(
           s,
           "error",
           `Facebook token/checkpoint problem on ${job.pageName}: ${message}. ` +
-            `Reconnect the account, then resume the batch.${paused ? " Batch paused." : ""}`,
+            `Is ID ki baqi posts ruk gayi hain, dusri IDs chalti rahengi. ` +
+            `Facebook Accounts mein ID Reconnect karein, phir ye posts khud chal parengi.`,
           { batchId: job.batchId, jobId: job.id }
         );
       } else if (transient && job.attempts < MAX_ATTEMPTS) {

@@ -24,7 +24,8 @@ interface JobRow {
   fbPostUrl: string | null; verification?: VerificationRow | null;
   updatedAt: string; claimedAt?: string | null;
 }
-interface QueueData { batches: BatchRow[]; jobs: JobRow[]; recentBatches: BatchRow[] }
+interface QueueData {
+  heldAccounts?: { id: string; name: string }[]; batches: BatchRow[]; jobs: JobRow[]; recentBatches: BatchRow[] }
 
 export default function QueuePage() {
   const { data, error, reload } = usePolling<QueueData>("/api/queue", 5000);
@@ -157,6 +158,17 @@ export default function QueuePage() {
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
                 
               </p>
+              {(data.heldAccounts?.length ?? 0) > 0 && (
+                <div className="mb-4 rounded-xl border-2 border-red-300 bg-red-50 p-4">
+                  <p className="font-semibold text-red-900">
+                    ⚠ {data.heldAccounts!.map((a) => a.name).join(", ")} — is ID ki posts ruki hui hain
+                  </p>
+                  <p className="mt-1 text-sm text-red-800">
+                    Facebook checkpoint/token ka masla hai. Dusri IDs ki posts chalti rahengi.
+                    Facebook Accounts mein ye ID Reconnect karein, phir iski posts khud chal parengi.
+                  </p>
+                </div>
+              )}
               {batch.status === "paused" && batch.locationPause && (
                 <div className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
                   <p className="font-semibold text-amber-900">

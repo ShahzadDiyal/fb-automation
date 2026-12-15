@@ -48,6 +48,17 @@ export async function addMediaImages(
   const duplicates: string[] = []; // ab istemal nahi hota, API shape ke liye rakha hai
   const rejected: string[] = [];
 
+  const prepared: {
+    id: string;
+    filename: string;
+    originalName: string;
+    mime: string;
+    size: number;
+    hash: string;
+    tag: string;
+    createdAt: string;
+  }[] = [];
+
   for (const file of files) {
     const originalName = path.basename(file.name);
     if (!file.mime.startsWith("image/")) {
@@ -60,26 +71,26 @@ export async function addMediaImages(
     const filename = `${id}-${safeName}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, filename), file.bytes);
     if (dbEnabled()) await saveFileBytes(filename, file.bytes);
-    const tag = file.tag.trim() || "general";
-    await updateStore((store) => {
-      store.media.unshift({
-        id,
-        filename,
-        originalName,
-        mime: file.mime,
-        size: file.bytes.length,
-        hash,
-        tag,
-        createdAt: new Date().toISOString(),
-      });
+    prepared.push({
+      id,
+      filename,
+      originalName,
+      mime: file.mime,
+      size: file.bytes.length,
+      hash,
+      tag: file.tag.trim() || "general",
+      createdAt: new Date().toISOString(),
     });
     added.push(originalName);
   }
 
-  if (added.length) {
-    await updateStore((store) =>
-      addLog(store, "info", `Uploaded ${added.length} image(s) to Media Library (${logLabel}).`)
-    );
+  // Store aik hi dafa update hota hai (har image par alag save se
+  // hosted MySQL par poora store bar bar likha jata tha).
+  if (prepared.length) {
+    await updateStore((store) => {
+      store.media.unshift(...prepared);
+      addLog(store, "info", `Uploaded ${prepared.length} image(s) to Media Library (${logLabel}).`);
+    });
   }
   return { added, duplicates, rejected };
 }
