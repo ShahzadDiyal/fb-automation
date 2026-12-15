@@ -18,7 +18,7 @@ interface BatchRow {
   } | null;
 }
 interface JobRow {
-  id: string; batchId: string; pageName: string; caption: string;
+  id: string; batchId: string; accountId: string; pageName: string; caption: string;
   imageIds: string[]; locationName: string; runAfter: string; status: string;
   attempts: number; error: string | null; warning: string | null;
   fbPostUrl: string | null; verification?: VerificationRow | null;
@@ -227,10 +227,12 @@ export default function QueuePage() {
                           <JobVerification verification={job.verification} />
                           {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                           {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
-                          {isStuckJob(job) && (
+                          {data.heldAccounts?.some((a) => a.id === job.accountId) ? (
+                            <p className="max-w-sm text-xs text-red-700">Ye post ID ke checkpoint ki wajah se ruki hai. Facebook Accounts mein ID Reconnect karein, phir ye khud chalegi.</p>
+                          ) : isStuckJob(job) && (
                             <p className="max-w-sm text-xs text-amber-700">Ye post ruki hui hai (5 minute se zyada). Sirf isay retry karein, baqi posts disturb nahi hongi.</p>
                           )}
-                          {canRetryJob(job) && (
+                          {canRetryJob(job) && !data.heldAccounts?.some((a) => a.id === job.accountId) && (
                             <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
                               onClick={() => act("retry-job", undefined, job.id)}>
                               {busy === `retry-job-${job.id}` && <Spinner className="h-3 w-3" />}
