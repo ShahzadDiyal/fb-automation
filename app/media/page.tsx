@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, useBusy, usePolling, waitMinVisible,
+  Badge, Card, Empty, Shimmer, Spinner, api, btnDanger, btnGhost, btnPrimary, inputCls, labelCls, useBusy, usePolling,
 } from "@/components/ui";
+import { enqueueUploads, getUploadState, subscribeUpload } from "@/lib/upload-manager";
 
 interface MediaItem {
   id: string;
@@ -19,8 +20,15 @@ export default function MediaPage() {
   const [tag, setTag] = useState("sofas");
   const [filter, setFilter] = useState("all");
   const [dragging, setDragging] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [uploadState, setUploadState] = useState(getUploadState());
+  const uploading = uploadState.active;
+  const notice = uploadState.message;
+  // Background upload manager: route change / reload par bhi chalta hai.
+  useEffect(() => subscribeUpload(() => setUploadState({ ...getUploadState() })), []);
+  useEffect(() => {
+    if (uploadState.done > 0) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadState.done]);
   const { busy, run } = useBusy();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -30,115 +38,9 @@ export default function MediaPage() {
   );
   const visible = (data?.media ?? []).filter((m) => filter === "all" || m.tag === filter);
 
-  async function uploadChunk(chunk: File[]) {
-    const form = new FormData();
-    form.append("tag", tag.trim() || "general");
-    // File naam me ' ya khaas characters hon to server ka security
-    // filter 403 de deta hai — bhejne se pehle naam saaf kar dein,
-    // asal naam sirf extension ke saath mehfooz rehta hai.
-    chunk.forEach((f, i) => {
-      const ext = (f.name.match(/\.[a-zA-Z0-9]+$/)?.[0] ?? ".jpg").toLowerCase();
-      const safe = f.name
-        .replace(/\.[a-zA-Z0-9]+$/, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 60) || `image-${Date.now()}-${i}`;
-      form.append("files", new File([f], `${safe}${ext}`, { type: f.type }));
-    });
-    const res = await fetch("/api/media", { method: "POST", body: form });
-    const text = await res.text();
-    let json: { added?: string[]; duplicates?: string[]; rejected?: string[]; error?: string } = {};
-    try {
-      json = JSON.parse(text) as typeof json;
-    } catch {
-      throw new Error(`Server ne upload roka (${res.status}).`);
-    }
-    if (!res.ok) throw new Error(json.error ?? `Upload failed (${res.status})`);
-    return json;
-  }
-
   async function upload(files: FileList | File[]) {
-    const list = Array.from(files);
-    if (!list.length) return;
-    setUploading(true);
-    const startedAt = Date.now();
-    setNotice(null);
-    // Saari images aik hi request me bhejne par server (Hostinger) bari
-    // request 403 se rok deta tha — 4-5 se zyada images fail ho jati
-    // theen. Ab images size ke hisaab se chhote chunks me bheji jati
-    // hain (max ~4 MB ya 8 files per request, bari image akeli jati
-    // hai); chunks ke darmiyan halka sa waqfa server ke rate filter
-    // ko trigger nahi karta. Koi chunk fail ho to uski images aik aik
-    // karke dobara try hoti hain (aik retry waqfe ke saath), baqi
-    // upload rukta nahi.
-    const MAX_CHUNK_BYTES = 4 * 1024 * 1024;
-    const MAX_CHUNK_FILES = 8;
-    const chunks: File[][] = [];
-    let current: File[] = [];
-    let currentBytes = 0;
-    for (const file of list) {
-      if (
-        current.length &&
-        (currentBytes + file.size > MAX_CHUNK_BYTES || current.length >= MAX_CHUNK_FILES)
-      ) {
-        chunks.push(current);
-        current = [];
-        currentBytes = 0;
-      }
-      current.push(file);
-      currentBytes += file.size;
-    }
-    if (current.length) chunks.push(current);
-    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const added: string[] = [];
-    const duplicates: string[] = [];
-    const rejected: string[] = [];
-    const failed: string[] = [];
-    let done = 0;
-    try {
-      for (const chunk of chunks) {
-        try {
-          const json = await uploadChunk(chunk);
-          added.push(...(json.added ?? []));
-          duplicates.push(...(json.duplicates ?? []));
-          rejected.push(...(json.rejected ?? []));
-        } catch {
-          for (const file of chunk) {
-            let ok = false;
-            for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-              if (attempt) await pause(1500);
-              try {
-                const json = await uploadChunk([file]);
-                added.push(...(json.added ?? []));
-                duplicates.push(...(json.duplicates ?? []));
-                rejected.push(...(json.rejected ?? []));
-                ok = true;
-              } catch {
-                /* dusri try waqfe ke baad */
-              }
-            }
-            if (!ok) failed.push(file.name);
-          }
-        }
-        done += chunk.length;
-        setNotice(`Upload ho raha hai… ${done}/${list.length}`);
-        reload();
-        await pause(250);
-      }
-      const parts = [`Added ${added.length} image(s).`];
-      if (duplicates.length) parts.push(`Skipped ${duplicates.length} duplicate(s).`);
-      if (rejected.length) parts.push(`Rejected: ${rejected.join(", ")}`);
-      if (failed.length) parts.push(`Fail: ${failed.join(", ")} — ye dobara upload karein.`);
-      setNotice(parts.join(" "));
-      reload();
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : "Upload failed");
-    } finally {
-      await waitMinVisible(startedAt);
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    await enqueueUploads(files, tag);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   async function remove(item: MediaItem) {
@@ -192,7 +94,13 @@ export default function MediaPage() {
               onChange={(e) => e.target.files && void upload(e.target.files)} />
           </div>
         </div>
-        {notice && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">{notice}</p>}
+        {notice && (
+          <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
+            {uploadState.resumed && uploading ? "Pichla upload resume ho gaya hai. " : ""}
+            {notice}
+            {uploading ? " Aap dusre page par ja sakte hain, upload chalta rahega." : ""}
+          </p>
+        )}
       </Card>
 
       <Card

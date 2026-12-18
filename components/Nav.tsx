@@ -1,10 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo, { LogoMark } from "@/components/Logo";
 import { LoadingLink, Spinner, waitMinVisible } from "@/components/ui";
+import { getUploadState, subscribeUpload } from "@/lib/upload-manager";
+
+/** Har page par background upload ki progress (route change par bhi). */
+function UploadIndicator() {
+  const [up, setUp] = useState(getUploadState());
+  useEffect(() => subscribeUpload(() => setUp({ ...getUploadState() })), []);
+  if (!up.active) return null;
+  return (
+    <span className="inline-flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand">
+      <Spinner className="h-3.5 w-3.5" />
+      Upload {up.done}/{up.total}
+    </span>
+  );
+}
 
 type IconName =
   | "dashboard"
@@ -314,6 +328,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            <UploadIndicator />
             <StatusPill />
             <LogoutButton />
             <LoadingLink

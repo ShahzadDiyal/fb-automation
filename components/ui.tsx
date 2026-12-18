@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export function Shimmer({ rows = 3 }: { rows?: number }) {
   return (
@@ -59,16 +61,34 @@ export function LoadingLink({
   href: string; className?: string; children: React.ReactNode; loadingText?: string; download?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
+  const pathname = usePathname();
+  // Client-side navigation: plain <a> poora page reload karta tha jis
+  // se background upload marr jata tha. Route badalte hi spinner band.
+  useEffect(() => {
+    setLoading(false);
+  }, [pathname]);
+  if (download) {
+    return (
+      <a href={href} className={className} aria-disabled={loading} download
+        onClick={(e) => {
+          if (loading) { e.preventDefault(); return; }
+          setLoading(true);
+          setTimeout(() => setLoading(false), MIN_BUSY_MS);
+        }}>
+        {loading && <Spinner />}
+        {loading ? (loadingText ?? "Khul raha hai…") : children}
+      </a>
+    );
+  }
   return (
-    <a href={href} className={className} aria-disabled={loading} download={download}
+    <Link href={href} className={className} aria-disabled={loading}
       onClick={(e) => {
         if (loading) { e.preventDefault(); return; }
         setLoading(true);
-        if (download) setTimeout(() => setLoading(false), MIN_BUSY_MS);
       }}>
       {loading && <Spinner />}
       {loading ? (loadingText ?? "Khul raha hai…") : children}
-    </a>
+    </Link>
   );
 }
 
