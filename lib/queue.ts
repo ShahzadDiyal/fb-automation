@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { orderDueJobs } from "./queue-order";
 import { decrypt } from "./crypto";
 import { failureReasonRomanUrdu, retryOneJobInStore } from "./retry";
 import {
@@ -155,8 +156,11 @@ async function tick() {
           !runningPages.has(j.pageId)
       )
       .sort((a, b) => a.runAfter.localeCompare(b.runAfter));
+    // Multiple batches: round-robin claim taake har batch aage barhe,
+    // koi batch dusri ko block na kare.
+    const orderedDue = orderDueJobs(due);
 
-    for (const job of due) {
+    for (const job of orderedDue) {
       if (runningCount >= MAX_CONCURRENT) break;
       if (runningPages.has(job.pageId)) continue;
       runningPages.add(job.pageId);

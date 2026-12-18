@@ -29,6 +29,33 @@ interface QueueData {
 
 export default function QueuePage() {
   const { data, error, reload } = usePolling<QueueData>("/api/queue", 5000);
+  // Fold/unfold: sirf posts ki list chhupti hai, batch ka kaam aur
+  // counts live chalte rehte hain. Pasand reload par bhi yaad rehti hai.
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("poster-folded-batches") ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  function toggleFold(batchId: string) {
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(batchId)) next.delete(batchId);
+      else next.add(batchId);
+      try {
+        localStorage.setItem("poster-folded-batches", JSON.stringify([...next]));
+      } catch { /* ignore */ }
+      return next;
+    });
+  }
+  function foldAll(value: boolean) {
+    const next = value ? new Set((data?.batches ?? []).map((b) => b.id)) : new Set<string>();
+    setFolded(next);
+    try {
+      localStorage.setItem("poster-folded-batches", JSON.stringify([...next]));
+    } catch { /* ignore */ }
+  }
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -89,6 +116,12 @@ export default function QueuePage() {
               {busy === "run-all-undefined" ? "Start ho raha hai…" : `▶ Run all queues (${data.batches.filter((b) => b.status === "ready").length} ready)`}
             </button>
           )}
+          {data.batches.length > 1 && (
+            <>
+              <button className={btnGhost} onClick={() => foldAll(true)}>Sab fold karein</button>
+              <button className={btnGhost} onClick={() => foldAll(false)}>Sab unfold karein</button>
+            </>
+          )}
           <LoadingLink href="/batch" className={btnPrimary} loadingText="Create Batch khul raha hai…">+ Create Batch</LoadingLink>
         </div>
       </div>
@@ -111,6 +144,10 @@ export default function QueuePage() {
               title={`Batch · ${batch.total} post(s) · gap ${formatGap(batch.gapSeconds)} · CTA ${batch.cta}`}
               action={
                 <div className="flex flex-wrap items-center gap-2">
+                  <button className={btnGhost} onClick={() => toggleFold(batch.id)}
+                    aria-expanded={!folded.has(batch.id)}>
+                    {folded.has(batch.id) ? "▸ Posts dikhayein" : "▾ Posts chhupayein"}
+                  </button>
                   <Badge tone={statusTone(batch.status)}>
                     {batch.status}
                   </Badge>
@@ -153,6 +190,12 @@ export default function QueuePage() {
                 </div>
               }
             >
+              {folded.has(batch.id) ? (
+                <p className="text-sm text-slate-500">
+                  {c.done} done · {c.pending} waiting · {c.failed} failed — batch chal rahi hai, posts dekhne ke liye unfold karein.
+                </p>
+              ) : (
+              <>
               <p className="mb-3 text-xs text-slate-400">
                 Created {fmtDateTime(batch.createdAt)}
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
@@ -245,6 +288,8 @@ export default function QueuePage() {
                   </tbody>
                 </table>
               </div>
+              </>
+              )}
             </Card>
           );
         })
