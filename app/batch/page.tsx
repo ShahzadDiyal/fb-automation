@@ -74,6 +74,14 @@ export default function BatchPage() {
   const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
   const [scheduledFor, setScheduledFor] = useState("");
   const [preview, setPreview] = useState<PreviewPost[]>([]);
+  // Preview progressive render: 310 posts aik saath render karne se page
+  // jam ho jata tha aur spinner paint hi nahi hota tha. Pehle 20, phir
+  // har frame mein aur — page responsive rehta hai, progress dikhta hai.
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [previewVersion, setPreviewVersion] = useState(0);
+  // Image select ki poori media list sirf focus par render hoti hai;
+  // warna 310 selects x saari media = lakhon DOM nodes.
+  const [focusedPostKey, setFocusedPostKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   // Synchronous guard: React state alone lets a fast double-click fire
@@ -128,6 +136,23 @@ export default function BatchPage() {
         : pastedDescriptions.length > neededDescriptions
           ? `${pastedDescriptions.length} / ${neededDescriptions} — ${pastedDescriptions.length - neededDescriptions} zyada hain.`
           : `${pastedDescriptions.length} / ${neededDescriptions} descriptions ✓`;
+
+  // Naya preview aaye to pehle 20 posts, phir thode thode karke sab.
+  useEffect(() => {
+    setVisibleCount(20);
+    if (!preview.length) return;
+    const timer = setInterval(() => {
+      setVisibleCount((v) => {
+        if (v >= preview.length) {
+          clearInterval(timer);
+          return v;
+        }
+        return Math.min(v + 20, preview.length);
+      });
+    }, 60);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewVersion]);
 
   /**
    * Selection badal jaye to purana preview bekaar hai: usay queue mein
@@ -266,8 +291,10 @@ export default function BatchPage() {
     );
   }
 
-  function generatePreview() {
-    setNotice(null);
+  async function generatePreview() {
+    setNotice("Preview ban raha hai…");
+    // Spinner paint honay dein, phir heavy kaam shuru karein.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     let posts = buildPreview();
     if (!posts) return;
     let bulkMsg = "";
@@ -278,6 +305,7 @@ export default function BatchPage() {
       setBulkNotice(bulkMsg.trim());
     }
     setPreview(posts);
+    setPreviewVersion((v) => v + 1);
     clientRequestIdRef.current =
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -330,6 +358,7 @@ export default function BatchPage() {
     if (!base) return;
     const r = applyDescriptions(base, pastedDescriptions);
     setPreview(r.posts);
+    setPreviewVersion((v) => v + 1);
     if (!clientRequestIdRef.current) {
       clientRequestIdRef.current =
         typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -357,7 +386,9 @@ export default function BatchPage() {
           : "Pick a schedule date/time, or switch to Publish now."
       );
     }
-    setNotice(null);
+    setNotice(`Queue ban rahi hai… ${preview.length} post(s)`);
+    // Spinner + notice paint honay dein, phir request bhejein.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
       const r = await api<{ batchId: string; total: number }>("/api/batches", {
         method: "POST",
@@ -694,10 +725,7 @@ export default function BatchPage() {
             </div>
           )}
           <button className={btnPrimary} disabled={batchBusy !== null}
-            onClick={() => void runBusy("preview", async () => {
-              await new Promise((r) => setTimeout(r, 60));
-              generatePreview();
-            })}>
+            onClick={() => void runBusy("preview", generatePreview)}>
             {batchBusy === "preview" && <Spinner />}
             {batchBusy === "preview" ? "Preview ban raha hai…" : "Generate preview"}
           </button>
@@ -715,7 +743,7 @@ export default function BatchPage() {
           }
         >
           <div className="space-y-3">
-            {preview.map((post, i) => (
+            {preview.slice(0, visibleCount).map((post, i) => (
               <div key={post.key} className="rounded-xl border border-slate-200 p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                   <Badge tone="blue">{post.pageName}</Badge>
@@ -741,7 +769,7 @@ export default function BatchPage() {
                       )}
                       {post.imageIds.map((id) => (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img key={id} src={`/api/media/file/${id}`}
+                        <img key={id} src={`/api/media/file/${id}`} loading="lazy"
                           alt={mediaById.get(id)?.originalName ?? ""}
                           className="h-14 w-14 rounded-xl object-cover" />
                       ))}
@@ -749,13 +777,18 @@ export default function BatchPage() {
                     <div>
                       <label className={labelCls}>Images for this post (Ctrl/Cmd-click)</label>
                       <select multiple size={4} className={inputCls} value={post.imageIds}
+                        onFocus={() => setFocusedPostKey(post.key)}
+                        onBlur={() => setFocusedPostKey(null)}
                         onChange={(e) => {
                           const ids = Array.from(e.target.selectedOptions).map((o) => o.value).slice(0, 10);
                           setPreview((prev) =>
                             prev.map((p, j) => (j === i ? { ...p, imageIds: ids } : p))
                           );
                         }}>
-                        {media.map((m) => (
+                        {(focusedPostKey === post.key
+                          ? media
+                          : media.filter((m) => post.imageIds.includes(m.id))
+                        ).map((m) => (
                           <option key={m.id} value={m.id}>
                             [{m.tag}] {m.originalName}
                           </option>
@@ -800,6 +833,14 @@ export default function BatchPage() {
               </div>
             ))}
           </div>
+          {visibleCount < preview.length && (
+            <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+              <Spinner /> Preview load ho raha hai… {visibleCount}/{preview.length} posts
+              <button className="text-brand hover:underline" onClick={() => setVisibleCount(preview.length)}>
+                Sab abhi dikhayein
+              </button>
+            </p>
+          )}
           <div className="mt-4 flex justify-end">
             <button className={btnPrimary} disabled={running} onClick={run}>
               {running && <Spinner />}
