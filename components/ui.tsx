@@ -182,7 +182,15 @@ export function usePolling<T>(url: string, intervalMs = 0) {
 
   useEffect(() => {
     let alive = true;
+    // Aik dafa fail ho (masalan server restart par 503) to 2 second baad
+    // khud dobara try — user ko refresh na karna pade.
     api<T>(url)
+      .catch(
+        () =>
+          new Promise<T>((resolve, reject) =>
+            setTimeout(() => api<T>(url).then(resolve, reject), 2000)
+          )
+      )
       .then((d) => alive && (setData(d), setError(null)))
       .catch((e) => alive && setError(e instanceof Error ? e.message : "Failed to load"));
     return () => {

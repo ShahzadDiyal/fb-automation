@@ -17,7 +17,7 @@ import {
   extractLocationWarning,
   isBatchLocationPaused,
 } from "./location-pause";
-import { addLog, readStore, updateStore } from "./store";
+import { addLog, peekStore, updateStore } from "./store";
 import { recoverInterruptedJobs } from "./recovery";
 import type { BatchStatus, Job, Store } from "./types";
 
@@ -112,7 +112,7 @@ let lastRecoveryCheck = 0;
 async function periodicRecovery(now: number) {
   if (now - lastRecoveryCheck < 60_000) return;
   lastRecoveryCheck = now;
-  const store = readStore();
+  const store = peekStore();
   const hasStuck = store.jobs.some(
     (j) => j.status === "running" && !runningPages.has(j.pageId)
   );
@@ -155,7 +155,7 @@ async function tick() {
   try {
     const now = Date.now();
     await periodicRecovery(now);
-    const store = readStore();
+    const store = peekStore();
     // Only armed batches post: "queued"/"running". A freshly created
     // queue ("ready") is ignored until the user clicks Run queue.
     const armedBatches = new Set(
@@ -219,7 +219,7 @@ async function runJob(jobId: string) {
   });
   if (!claimed) return;
 
-  const store = readStore();
+  const store = peekStore();
   const page = store.pages.find((p) => p.id === claimed.pageId);
   const mediaItems = claimed.imageIds
     .map((id) => store.media.find((m) => m.id === id))

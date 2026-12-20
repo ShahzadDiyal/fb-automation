@@ -140,6 +140,16 @@ export function readStore(): Store {
   return structuredClone(load());
 }
 
+/**
+ * Read-only view of the live cache WITHOUT cloning. Sirf parhne ke liye
+ * hai — is par kabhi mutate na karein (mutate karna ho to updateStore).
+ * Bara store har 2 second clone karna RAM/CPU par bhaari padta tha aur
+ * hosting ki memory limit par process restart ho jata tha (503).
+ */
+export function peekStore(): Store {
+  return load();
+}
+
 /** Serialized read-modify-write. The mutator edits the store in place. */
 export function updateStore<T>(mutator: (store: Store) => T): Promise<T> {
   const run = chain.then(async () => {

@@ -96,7 +96,7 @@ export default function QueuePage() {
     }
   }
 
-  if (error) return <p className="text-red-700">{error}</p>;
+  if (error && !data) return <p className="text-red-700">{error}</p>;
   if (!data) return <Shimmer rows={3} />;
 
   // Koi aik record adhoora ho to poora page crash na ho: har field
@@ -139,6 +139,11 @@ export default function QueuePage() {
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+          Server se rabta lamha bhar ke liye toota hai — purani maloomat dikh rahi hain, khud dobara try ho raha hai. Posting server par chalti rahegi.
+        </div>
+      )}
       {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
 
       {allBatches.length === 0 ? (

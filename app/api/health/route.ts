@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureWorker } from "@/lib/queue";
-import { readStore } from "@/lib/store";
+import { peekStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   ensureWorker();
-  const store = readStore();
+  const store = peekStore();
   const armed = store.batches.filter((b) =>
     ["queued", "running"].includes(b.status)
   ).length;

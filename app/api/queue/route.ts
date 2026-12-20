@@ -1,22 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { continueAfterLocationPause, ensureWorker, retryFailed, retryJob, runAllReadyBatches, setBatchStatus } from "@/lib/queue";
-import { readStore } from "@/lib/store";
+import { peekStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   ensureWorker();
-  const store = readStore();
+  const store = peekStore();
   const activeBatchIds = new Set(
     store.batches
       .filter((b) => ["ready", "queued", "running", "paused"].includes(b.status))
       .map((b) => b.id)
   );
+  // Halka response: poori captions aur ghair-zaroori fields har 5 second
+  // bhejna server par bhaari tha (bari batches par 503 ki aik wajah).
+  // Queue page ko caption ki sirf pehli lines chahiye hoti hain.
+  const jobs = store.jobs
+    .filter(
+      (j) => activeBatchIds.has(j.batchId) || j.status === "pending" || j.status === "running"
+    )
+    .map((j) => ({
+      id: j.id,
+      batchId: j.batchId,
+      accountId: j.accountId,
+      pageName: j.pageName,
+      caption: (j.caption ?? "").slice(0, 280),
+      imageIds: j.imageIds ?? [],
+      locationName: j.locationName ?? "",
+      runAfter: j.runAfter ?? "",
+      status: j.status,
+      attempts: j.attempts ?? 0,
+      error: j.error ?? null,
+      warning: j.warning ?? null,
+      fbPostUrl: j.fbPostUrl ?? null,
+      verification: j.verification ?? null,
+      updatedAt: j.updatedAt ?? "",
+      claimedAt: j.claimedAt ?? null,
+    }));
   return NextResponse.json({
     batches: store.batches.filter((b) => activeBatchIds.has(b.id)),
-    jobs: store.jobs.filter(
-      (j) => activeBatchIds.has(j.batchId) || j.status === "pending" || j.status === "running"
-    ),
+    jobs,
     recentBatches: store.batches.slice(0, 10),
     heldAccounts: store.accounts
       .filter((a) => a.status === "needs_reconnect")
