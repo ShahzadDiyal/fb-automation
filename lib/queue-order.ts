@@ -13,7 +13,7 @@ export function orderDueJobs<T extends { batchId: string; runAfter: string }>(
   due: T[]
 ): T[] {
   const byBatch = new Map<string, T[]>();
-  for (const job of [...due].sort((a, b) => a.runAfter.localeCompare(b.runAfter))) {
+  for (const job of [...due].sort((a, b) => (a.runAfter ?? "").localeCompare(b.runAfter ?? ""))) {
     const list = byBatch.get(job.batchId) ?? [];
     list.push(job);
     byBatch.set(job.batchId, list);

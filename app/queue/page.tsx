@@ -31,13 +31,15 @@ export default function QueuePage() {
   const { data, error, reload } = usePolling<QueueData>("/api/queue", 5000);
   // Fold/unfold: sirf posts ki list chhupti hai, batch ka kaam aur
   // counts live chalte rehte hain. Pasand reload par bhi yaad rehti hai.
-  const [folded, setFolded] = useState<Set<string>>(() => {
+  // Pehla render server jaisa (khaali) rakhein — localStorage render ke
+  // dauran parhne se hydration mismatch par poora page crash ho jata tha
+  // ("client-side exception"). Pasand mount ke baad load hoti hai.
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  useEffect(() => {
     try {
-      return new Set(JSON.parse(localStorage.getItem("poster-folded-batches") ?? "[]") as string[]);
-    } catch {
-      return new Set();
-    }
-  });
+      setFolded(new Set(JSON.parse(localStorage.getItem("poster-folded-batches") ?? "[]") as string[]));
+    } catch { /* ignore */ }
+  }, []);
   function toggleFold(batchId: string) {
     setFolded((prev) => {
       const next = new Set(prev);
@@ -56,6 +58,10 @@ export default function QueuePage() {
       localStorage.setItem("poster-folded-batches", JSON.stringify([...next]));
     } catch { /* ignore */ }
   }
+  // Bari batches (300+ posts) ki saari rows har 5 second re-render karna
+  // browser par bhaari padta hai aur page crash ho sakta hai. Pehle 100
+  // rows dikhti hain; counts hamesha poori batch ke hote hain.
+  const [showAllJobs, setShowAllJobs] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -93,8 +99,15 @@ export default function QueuePage() {
   if (error) return <p className="text-red-700">{error}</p>;
   if (!data) return <Shimmer rows={3} />;
 
+  // Koi aik record adhoora ho to poora page crash na ho: har field
+  // defensive rakha hai (purane batches ke records bhi safe).
+  const allBatches = data.batches ?? [];
+  const allJobs = data.jobs ?? [];
+  const recent = data.recentBatches ?? [];
+  const held = data.heldAccounts ?? [];
+
   const counts = (batchId: string) => {
-    const jobs = data.jobs.filter((j) => j.batchId === batchId);
+    const jobs = allJobs.filter((j) => j.batchId === batchId);
     return {
       done: jobs.filter((j) => j.status === "done").length,
       failed: jobs.filter((j) => j.status === "failed").length,
@@ -109,14 +122,14 @@ export default function QueuePage() {
           <h1 className="text-2xl font-semibold lg:hidden">Queue</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {data.batches.some((b) => b.status === "ready") && (
+          {allBatches.some((b) => b.status === "ready") && (
             <button className={btnPrimary} disabled={busy !== null}
               onClick={() => act("run-all")}>
               {busy === "run-all-undefined" && <Spinner />}
-              {busy === "run-all-undefined" ? "Start ho raha hai…" : `▶ Run all queues (${data.batches.filter((b) => b.status === "ready").length} ready)`}
+              {busy === "run-all-undefined" ? "Start ho raha hai…" : `▶ Run all queues (${allBatches.filter((b) => b.status === "ready").length} ready)`}
             </button>
           )}
-          {data.batches.length > 1 && (
+          {allBatches.length > 1 && (
             <>
               <button className={btnGhost} onClick={() => foldAll(true)}>Sab fold karein</button>
               <button className={btnGhost} onClick={() => foldAll(false)}>Sab unfold karein</button>
@@ -128,16 +141,16 @@ export default function QueuePage() {
 
       {notice && <div className="rounded-xl border border-slate-300 bg-white p-4 text-sm">{notice}</div>}
 
-      {data.batches.length === 0 ? (
+      {allBatches.length === 0 ? (
         <Card>
           <Empty title="Queue is empty" />
         </Card>
       ) : (
-        data.batches.map((batch) => {
+        allBatches.map((batch) => {
           const c = counts(batch.id);
-          const jobs = data.jobs
+          const jobs = allJobs
             .filter((j) => j.batchId === batch.id)
-            .sort((a, b) => a.runAfter.localeCompare(b.runAfter));
+            .sort((a, b) => (a.runAfter ?? "").localeCompare(b.runAfter ?? ""));
           return (
             <Card
               key={batch.id}
@@ -201,10 +214,10 @@ export default function QueuePage() {
                 {batch.scheduledFor ? ` · scheduled start ${fmtDateTime(batch.scheduledFor)}` : ""}
                 
               </p>
-              {(data.heldAccounts?.length ?? 0) > 0 && (
+              {held.length > 0 && (
                 <div className="mb-4 rounded-xl border-2 border-red-300 bg-red-50 p-4">
                   <p className="font-semibold text-red-900">
-                    ⚠ {data.heldAccounts!.map((a) => a.name).join(", ")} — is ID ki posts ruki hui hain
+                    ⚠ {held.map((a) => a.name).join(", ")} — is ID ki posts ruki hui hain
                   </p>
                   <p className="mt-1 text-sm text-red-800">
                     Facebook checkpoint/token ka masla hai. Dusri IDs ki posts chalti rahengi.
@@ -249,13 +262,13 @@ export default function QueuePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {jobs.map((job) => (
+                    {(showAllJobs.has(batch.id) ? jobs : jobs.slice(0, 100)).map((job) => (
                       <tr key={job.id} className="border-b border-slate-100 align-top">
                         <td className="py-2.5 pr-3 font-medium">{job.pageName}</td>
                         <td className="max-w-xs py-2.5 pr-3">
                           <p className="line-clamp-2 whitespace-pre-line">{job.caption || "(image post)"}</p>
                           <p className="text-xs text-slate-400">
-                            {job.imageIds.length} image(s)
+                            {(job.imageIds ?? []).length} image(s)
                             {job.locationName ? ` · 📍 ${job.locationName}` : ""}
                             {job.attempts ? ` · attempt ${job.attempts}` : ""}
                           </p>
@@ -270,12 +283,12 @@ export default function QueuePage() {
                           <JobVerification verification={job.verification} />
                           {job.warning && <p className="max-w-sm text-xs text-amber-700">{job.warning}</p>}
                           {job.error && <p className="max-w-sm text-xs text-red-700">{job.error}</p>}
-                          {data.heldAccounts?.some((a) => a.id === job.accountId) ? (
+                          {held.some((a) => a.id === job.accountId) ? (
                             <p className="max-w-sm text-xs text-red-700">Ye post ID ke checkpoint ki wajah se ruki hai. Facebook Accounts mein ID Reconnect karein, phir ye khud chalegi.</p>
                           ) : isStuckJob(job) && (
                             <p className="max-w-sm text-xs text-amber-700">Ye post ruki hui hai (5 minute se zyada). Sirf isay retry karein, baqi posts disturb nahi hongi.</p>
                           )}
-                          {canRetryJob(job) && !data.heldAccounts?.some((a) => a.id === job.accountId) && (
+                          {canRetryJob(job) && !held.some((a) => a.id === job.accountId) && (
                             <button className={`${btnGhost} mt-1 !py-1 text-xs`} disabled={busy !== null}
                               onClick={() => act("retry-job", undefined, job.id)}>
                               {busy === `retry-job-${job.id}` && <Spinner className="h-3 w-3" />}
@@ -288,6 +301,15 @@ export default function QueuePage() {
                   </tbody>
                 </table>
               </div>
+              {jobs.length > 100 && (
+                <button className={`${btnGhost} mt-2`} onClick={() => setShowAllJobs((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(batch.id)) next.delete(batch.id); else next.add(batch.id);
+                  return next;
+                })}>
+                  {showAllJobs.has(batch.id) ? "Kam posts dikhayein" : `Sab ${jobs.length} posts dikhayein`}
+                </button>
+              )}
               </>
               )}
             </Card>
@@ -295,10 +317,10 @@ export default function QueuePage() {
         })
       )}
 
-      {data.recentBatches.length > 0 && (
+      {recent.length > 0 && (
         <Card title="Recent batches">
           <ul className="divide-y divide-slate-100 text-sm">
-            {data.recentBatches.map((b) => (
+            {recent.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5">
                 <Badge tone={statusTone(b.status)}>{b.status}</Badge>
                 <span>{b.total} post(s), gap {formatGap(b.gapSeconds)}, CTA {b.cta}</span>

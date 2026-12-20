@@ -56,8 +56,11 @@ export function ensureWorker() {
   const timer = setInterval(() => {
     void tick();
   }, 2000);
-  // Do not keep a CLI process alive just for the worker.
-  if (typeof timer.unref === "function") timer.unref();
+  // Timer ref'd rehta hai: worker process ko zinda rakhta hai taake
+  // posting server par chalti rahe — user ka net/device band ho ya
+  // slow ho, posting par koi asar nahi.
+  void timer;
+  startKeepAlive();
   // Server restart (bijli/internet/redeploy) ke baad: atki hui running
   // posts wapas pending, guzra hua schedule rebase — posting khud
   // wahin se continue, dobara Run dabane ki zaroorat nahi.
@@ -80,6 +83,27 @@ export function ensureWorker() {
     }
     void tick();
   })();
+}
+
+let keepAliveStarted = false;
+
+/**
+ * Server khud ko har 4 minute ping karta hai taake hosting idle process
+ * ko sula na de. Posting sirf server par chalti hai: user ka net band
+ * ho, device off ho, ya net slow ho — batch apni speed se chalti
+ * rehti hai. Ping fail ho to khamoshi se ignore (agle ping par phir
+ * try hoga); posting is par depend nahi karti, ye sirf process ko
+ * jagaye rakhta hai.
+ */
+function startKeepAlive() {
+  if (keepAliveStarted) return;
+  keepAliveStarted = true;
+  const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
+  if (!base) return; // local dev: zaroorat nahi
+  const ping = () => {
+    void fetch(`${base}/api/health`, { cache: "no-store" }).catch(() => undefined);
+  };
+  setInterval(ping, 4 * 60_000);
 }
 
 let lastRecoveryCheck = 0;
@@ -155,7 +179,7 @@ async function tick() {
           new Date(j.runAfter).getTime() <= now &&
           !runningPages.has(j.pageId)
       )
-      .sort((a, b) => a.runAfter.localeCompare(b.runAfter));
+      .sort((a, b) => (a.runAfter ?? "").localeCompare(b.runAfter ?? ""));
     // Multiple batches: round-robin claim taake har batch aage barhe,
     // koi batch dusri ko block na kare.
     const orderedDue = orderDueJobs(due);

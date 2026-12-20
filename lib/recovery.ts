@@ -60,7 +60,7 @@ export function recoverInterruptedJobs(
     if (batch.status !== "queued" && batch.status !== "running") continue;
     const pending = store.jobs
       .filter((j) => j.batchId === batch.id && j.status === "pending" && !j.retryArmed)
-      .sort((a, b) => a.runAfter.localeCompare(b.runAfter));
+      .sort((a, b) => (a.runAfter ?? "").localeCompare(b.runAfter ?? ""));
     if (!pending.length) continue;
     const earliest = new Date(pending[0].runAfter).getTime();
     if (now - earliest <= OVERDUE_REBASE_MS) continue;

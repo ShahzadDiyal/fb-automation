@@ -9,6 +9,7 @@ import { SESSION_COOKIE, loginGateEnabled, verifySessionToken } from "@/lib/auth
 const PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
+  "/api/health",
   "/privacy-policy",
   "/data-deletion",
   "/manifest.webmanifest",
